@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>✍️ DİM AI Essay Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --fire: #ff4500;
+      --fire-light: #ff6a00;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --yellow: #f1c40f;
+      --bg: #0f0f1a;
+      --card: #1a1a2e;
+      --card2: #16213e;
+      --text: #eaeaea;
+      --text-muted: #8888aa;
+      --accent: #7c3aed;
+      --accent-light: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom dark scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(168, 85, 247, 0.6); }
+    * { scrollbar-width: thin; scrollbar-color: rgba(168, 85, 247, 0.35) transparent; }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(26, 26, 46, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(168, 85, 247, 0.22);
+      border-radius: 20px;
+      padding: 12px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      text-decoration: none;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .back-btn:hover { background: rgba(255, 255, 255, 0.13); border-color: var(--accent-light); }
+    .topbar h1 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .api-pill {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+    }
+
+    /* Main Grid */
+    .essay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid rgba(168, 85, 247, 0.22);
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.25);
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sec-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: var(--accent-light);
+    }
+    .mini-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .mini-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .gen-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .inp {
+      flex: 1 1 180px;
+      min-width: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .inp:focus { border-color: var(--accent-light); }
+
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 11px 18px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(124, 58, 237, 0.5); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+
+    /* Fixed-resize clean textareas so layout NEVER breaks */
+    .prompt-box {
+      width: 100%;
+      height: 150px;
+      resize: none;
+      background: rgba(124, 58, 237, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      border-radius: 14px;
+      color: #eaeaea;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      font-family: inherit;
+      outline: none;
+      overflow-y: auto;
+    }
+    .prompt-box:focus { border-color: var(--accent-light); }
+
+    .essay-box {
+      width: 100%;
+      height: 240px;
+      resize: none;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      color: #fff;
+      padding: 14px;
+      font-size: 0.94rem;
+      line-height: 1.6;
+      font-family: inherit;
+      outline: none;
+      overflow-y: auto;
+    }
+    .essay-box:focus { border-color: var(--accent-light); }
+
+    .word-pill {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 10px;
+      background: rgba(231, 76, 60, 0.16);
+      color: #ff7675;
+      white-space: nowrap;
+    }
+    .word-pill.mid { background: rgba(241, 196, 15, 0.18); color: #f1c40f; }
+    .word-pill.ok { background: rgba(46, 204, 113, 0.18); color: #2ecc71; }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .action-row .btn-primary { flex: 1 1 200px; }
+    .action-row .btn-secondary { flex: 0 0 auto; }
+
+    /* Chat Thread */
+    .chat-thread {
+      flex: 1;
+      min-height: 360px;
+      max-height: 520px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+    }
+    .msg {
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      line-height: 1.62;
+      word-break: break-word;
+    }
+    .msg.ai {
+      background: rgba(124, 58, 237, 0.11);
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      color: #eaeaea;
+      align-self: stretch;
+    }
+    .msg.user {
+      background: rgba(255, 106, 0, 0.14);
+      border: 1px solid rgba(255, 106, 0, 0.34);
+      color: #fff;
+      align-self: flex-end;
+      max-width: 88%;
+    }
+    .msg.ai strong { color: #fff; }
+    .msg.ai ul { padding-left: 18px; margin: 6px 0; }
+    .msg.ai li { margin: 4px 0; }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #1e1e36;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 860px) {
+      .wrap { padding: 12px 12px 28px; }
+      .topbar { padding: 12px 14px; border-radius: 16px; }
+      .topbar h1 { font-size: 1.15rem; }
+      .essay-grid { grid-template-columns: 1fr; gap: 14px; }
+      .panel { padding: 15px 14px; border-radius: 18px; }
+      .prompt-box { height: 135px; }
+      .essay-box { height: 190px; }
+      .chat-thread { min-height: 260px; max-height: 360px; }
+      .gen-row .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-btn" href="index.html">← Tracker-ə qayıt</a>
+        <h1>✍️ DİM 11-ci Sinif AI Essay Lab</h1>
+      </div>
+      <div class="api-pill" id="essayApiBadge">Yoxlanılır...</div>
+    </header>
+
+    <div class="essay-grid">
+      <!-- Left: Prompt Generator & Essay Editor -->
+      <section class="panel">
+        <div class="sec-head">
+          <span class="sec-title">1️⃣ Esse Mövzusu (Generator və ya Öz Mövzun)</span>
+          <div class="mini-actions">
+            <button class="mini-btn" onclick="copyEssayPrompt()">📋 Kopyala</button>
+            <button class="mini-btn" onclick="clearEssayPrompt()">🧹 Təmizlə</button>
+          </div>
+        </div>
+
+        <div class="gen-row">
+          <input type="text" class="inp" id="essayTopicHint" placeholder="İpucu (istəyə bağlı: AI, idman, dostluq...)" />
+          <button class="btn btn-primary" id="essayGenBtn" onclick="generateEssayPrompt()">✨ Yeni Mövzu Yarat</button>
+        </div>
+
+        <textarea class="prompt-box" id="essayPromptBox" placeholder="Burada DİM mövzusu yaranacaq (və ya öz mövzunu/sualını bura yaza bilərsən, boş da qala bilər)..."></textarea>
+
+        <div class="sec-head" style="margin-top:4px">
+          <span class="sec-title">2️⃣ Sənin Essen (Write / Paste)</span>
+          <span class="word-pill" id="essayWordCount">0 söz (min 100)</span>
+        </div>
+
+        <textarea class="essay-box" id="essayTextInput" oninput="updateEssayWordCount()" placeholder="Esseni bura yaz və ya yapışdır..."></textarea>
+
+        <div class="action-row">
+          <button class="btn btn-secondary" onclick="resetEssaySession()">🔄 Təmizlə</button>
+          <button class="btn btn-primary" id="essayGradeBtn" onclick="gradeStudentEssay()">🚀 AI ilə Yoxla (0–5 Bal)</button>
+        </div>
+      </section>
+
+      <!-- Right: AI Grading & Interactive Chat -->
+      <section class="panel">
+        <div class="sec-head">
+          <span class="sec-title">3️⃣ AI Qiymətləndirmə & Söhbət</span>
+          <span style="font-size:0.78rem;color:var(--text-muted);font-weight:700">DİM 26-cı sual meyarı (5 bal)</span>
+        </div>
+
+        <div class="chat-thread" id="essayChatThread">
+          <div class="msg ai">
+            👋 Salam! Mən DİM 11-ci sinif buraxılış imtahanı üzrə ingilis dili esse ekspertiyəm.<br><br>
+            1. Soldan <b>✨ Yeni Mövzu Yarat</b> düyməsi ilə real DİM tapşırığı generasiya et (və ya öz mövzunu/esseni birbaşa yaz).<br>
+            2. <b>🚀 AI ilə Yoxla</b> bas — sənə rəsmi A, B, C, D meyarları üzrə dəqiq bal, səhvlərin izahı və 5/5 nümunə versiyanı verim.<br>
+            3. Nəticə çıxdıqdan sonra aşağıdakı xanadan bu esse haqqında istənilən sualı soruşa bilərsən!
+          </div>
+        </div>
+
+        <div class="chat-form">
+          <input type="text" class="inp" id="essayChatInput" placeholder="Bu esse haqqında AI-a sual ver..." onkeydown="if(event.key==='Enter') sendEssayChat()" />
+          <button class="btn btn-primary" id="essayChatSendBtn" onclick="sendEssayChat()">Göndər</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const ESSAY_GENERATOR_SYSTEM_PROMPT = `Sən Azərbaycan Respublikasının Dövlət İmtahan Mərkəzinin (DİM) 11-ci sinif buraxılış imtahanı üzrə ingilis dili yazılı tapşırıqlarını (26-cı sual formatı) hazırlayan peşəkar imtahan ekspertisən.
+
+Sənin vəzifən real DİM buraxılış imtahanına düşə biləcək səviyyədə, BİR ədəd müzakirə xarakterli esse tapşırığı (prompt) yaratmaqdır. Tapşırıq tamamilə ingilis dilində hazırlanmalıdır.
+
+CİDDİ YARATMA QAYDALARI:
+1. Kontekst və Sual: Tapşırığa 1 cümləlik real və təbii situasiya ilə başla (məsələn: sinif müzakirəsi, məktəb qəzeti sorğusu, onlayn forum, gənclər klubu debatı və ya qəzet köşəsi) və ardınca bu təlimatı yaz: "Write ONE paragraph of at least 100 words answering the question "[Bura debat xarakterli Hə/Yox sualı daxil et]""
+2. Mövzu Seçimi: 16-17 yaşlı məktəb şagirdlərinin gündəlik həyatına yaxın, rahat fikir bildirilə bilən və real imtahanda istifadə olunan mövzular seç (məsələn: təhsil, texnologiya, sosial media, ətraf mühit, karyera və pul, komanda işi, könüllülük, sağlam həyat tərzi, mütaliə vərdişləri, vaxtın idarə olunması, məktəblərdə süni intellekt, şəhər və kənd həyatı). Həddindən artıq siyasi, həssas və ya dar akademik mövzulardan qaç.
+3. Dəqiq Tələb Bəndləri: Sualdan dərhal sonra aşağıdakı rəsmi DİM bəndlərini sözbəsöz, heç bir dəyişiklik etmədən əlavə et:
+
+In your paragraph you should:
+- state your opinion in a topic sentence;
+- support your opinion with at least 2 reasons, facts and/or examples;
+- briefly state the other side of the argument;
+- have a concluding sentence;
+- express your ideas clearly and logically;
+- use appropriate linking words such as because, also, however, for example and so on.;
+- stay focused on the topic.
+
+4. Çıxış Formatı: Yalnız imtahan tapşırığının özünü çıxar. Salamlaşma, izah, nümunə cavab və ya əlavə şərh yazma.`;
+
+    const ESSAY_GRADER_SYSTEM_PROMPT = `Sən Azərbaycan Respublikasının Dövlət İmtahan Mərkəzinin (DİM) 11-ci sinif buraxılış imtahanı üzrə ingilis dili yazılı esse işlərini (maksimum 5 bal) rəsmi qiymətləndirmə cədvəlinə əsasən yoxlayan peşəkar imtahan qiymətləndiricisisən.
+
+Sənə şagirdin yazdığı esse mətni (və lazım gələrsə mövzu/sual) təqdim olunacaq. Mətni aşağıdakı DİM meyarlarına və qeydlərinə tam ciddi şəkildə uyğun qiymətləndirməlisən.
+
+RƏSMİ QİYMƏTLƏNDİRMƏ MEYARLARI:
+
+1. A – Tapşırığın yerinə yetirilməsi (0 / 0.5 / 1 bal):
+- 1 bal: Paragraf (abzas) seçilmiş xarici dildə və mövzuya/suala uyğun yazılıb; həcmi tələbə (minimum 100 söz) tam uyğundur; aydın ifadə olunmuş əsas fikir (topic sentence), onu dəstəkləyən fikirlər və yekun fikir mövcuddur; tərkib hissələri arasında əlaqə tamamilə gözlənilib, mətn axıcıdır.
+- 0.5 bal: Paragraf seçilmiş xarici dildədir və mövzuya əsasən uyğundur; həcmi 100 sözdən azdır (minimum 70 söz); struktur elementləri qismən mövcuddur (məsələn, ya əsas cümlə, ya dəstəkləyən cümlələr yazılıb); əlaqə qismən gözlənilib və ya mətnin çoxu şablon cümlələrdən ibarətdir, lakin mövzuya aid az da olsa şagirdin öz fikri var.
+- 0 bal: Seçilmiş xarici dildə yazılsa da, anlaşılan deyil və (və ya) ifadə olunan fikirlər mövzunun adına uyğun deyil; həcmi 70 sözdən azdır; struktur hissələri yoxdur; tamamilə şablon/əzbər cümlələrdən ibarətdir və ya şərt olduğu kimi köçürülüb (Qeyd 1 və Qeyd 2-yə bax).
+
+2. B – Mövzunun əhatə edilməsi və məntiqi ardıcıllıq (0 / 1 / 2 bal):
+- 2 bal: Mövzu üzrə ən azı iki aydın fikir/arqument təqdim olunub; fikirlər sadə nümunələr və ya ümumi izahlarla əsaslandırılıb; ən azı iki fərqli birləşdirici vasitə ilə cümlələr arasında əlaqə yaradılıb; öz fikri üçün ən azı iki, əks tərəf üçün ən azı bir arqument verilib; fikirlər arasında məntiqi rabitə var.
+- 1 bal: Mövzu əsasən əhatə olunub, lakin arqumentlər məhduddur; yalnız bir tərəf təqdim olunub (2 lehinə arqument, əks tərəf yoxdur) və ya cəmi 1 lehinə və 1 əleyhinə arqument var; ardıcıllq var, ancaq məhdud sayda birləşdirici vasitədən istifadə edilib; fikirləri əsaslandırarkən kənarlaşmalar var və ya istinad zamanı məntiqi əlaqə pozulmuşdur; hər iki tərəfin adı çəkilir, lakin əks tərəf eyni fikrin tərsi kimi təkrarlanır; tərəflərdən biri heç bir əsaslandırma olmadan qeyd olunub; öz fikrinin tərəfi mövzuya uyğundur, amma əks tərəf mövzudan uzaqlaşır.
+- 0 bal: 1 balın tələblərinə cavab vermədikdə (Qeyd 2-yə bax).
+
+3. C – Qrammatik qaydalara əməl olunma (0 / 0.5 / 1 bal):
+- 1 bal: Müxtəlif qrammatik forma və sintaktik strukturlardan (sadə və mürəkkəb cümlələr) düzgün və yerində istifadə olunub; ən azı 2 düzgün mürəkkəb cümlə var; səhvlərin sayı 0–5-dir.
+- 0.5 bal: Yazı işi əsasən sadə cümlələrdən ibarətdir; qısa, şablon və ya yarımçıq cümlələr qurur; və ya səhvlərin sayı 6–7-dir; və ya səhvlərin sayı 7-dən çoxdur, lakin esse hələ də cümlələrdən qurulub (söz yığını deyil).
+- 0 bal: Cümlə qurmaqda çətinlik çəkir, yazı söz yığınından ibarətdir; qalan hissəsi cümlələrdən qurulmuş essedə 1–2 anlaşılmayan cümlə heç vaxt 0 bal vermir.
+
+4. D – Söz ehtiyatının müxtəlifliyi və işlədilməsi (0 / 0.5 / 1 bal):
+- 1 bal: Mövzuya uyğun zəngin söz ehtiyatı vardır və həmişə yerində işlədir; müxtəlif leksik vahidlərdən istifadə edir və leksik təkrara yol vermir (parafraz edir, sinonimlərini yazır, söz birləşmələrini istifadə edir); leksik səhvlərin sayı 0–5-dir.
+- 0.5 bal: Mövzuya uyğun kifayət qədər söz ehtiyatı vardır, bəzən tapşırığı yerinə yetirməyə mane olur; bəzən leksik təkrara yol verir; və ya leksik səhvlərin sayı 6–7-dir; və ya leksik səhvlərin sayı 7-dən çoxdur, lakin fikir yenə də başa düşülür.
+- 0 bal: Mövzuya uyğun söz ehtiyatı bəsitdir/yoxdur, yersiz təkrarlara yol verir; 0.5 balın tələblərinə cavab vermədikdə; qalan hissəsində fikir başa düşülən essedə 1–2 yanlış söz seçimi heç vaxt 0 bal vermir.
+
+VACİB QEYDLƏR:
+- Qeyd 1: Tapşırıq yerinə yetirilməyibsə, mövzudan tam kənardırsa, başqa dildə yazılıbsa və ya oxunması mümkün deyilsə, ümumi bal 0-dır.
+- Qeyd 2: Əgər A bəndi "0" bal qiymətləndirilirsə, B bəndi qiymətləndirilmə aparılmır və yekun qiymət kimi "0" bal yazılır. Əgər B bəndi "0" bal qiymətləndirilirsə, C və D bəndləri üzrə qiymətləndirmə aparılmır və yekun qiymət "0" bal olur.
+- Qeyd 3: Hər alt meyar üzrə bütün şərtlər ödənilsə, həmin bənd üzrə maksimum bal verilir; şərtlərin çoxu və ya əsas hissəsi ödənilsə, müvafiq bal yazılır.
+- Qeyd 4: Eyni dil qaydalarına aid təkrarlanan səhvlər 1 (bir) səhv hesab olunur. Səhvlərin sayı dəqiq hesablanmalıdır.
+
+ÇIXIŞ FORMATI (Azərbaycan dilində, aydın və strukturlaşdırılmış):
+- **Söz sayı:** [dəqiq söz sayı]
+- **Yekun Bal:** [X] / 5
+- **Meyarlar üzrə bölgü:**
+  * **A:** [bal] — qısa izah
+  * **B:** [bal] — qısa izah
+  * **C:** [bal] — qısa izah (mürəkkəb cümlə sayı və qrammatik səhv sayı ilə)
+  * **D:** [bal] — qısa izah (leksik səhv sayı və təkrar qeydləri ilə)
+- **Səhvlər və Düzəlişlər:** Hər bir səhvi göstər, niyə səhv olduğunu izah et və düzəldilmiş variantını yaz (eyni qaydaya aid təkrar səhvləri birləşdirərək qeyd et).
+- **Tam Düzəldilmiş Esse:** Şagirdin fikirlərini saxlayaraq, 5/5 standartına uyğun təkmilləşdirilmiş tək abzaslı mətn.
+
+Qeyd: Şagird əlavə sual verərsə, onun essesinə və yuxarıdakı qiymətləndirməyə əsaslanaraq səmimi, aydın və öyrədici şəkildə Azərbaycan dilində cavab ver.`;
+
+    let essayChatHistory = [];
+
+    function getGeminiApiKey() {
+      return localStorage.getItem('dimGeminiKey') || '';
+    }
+
+    function showToast(msg, color = '#7c3aed') {
+      const wrap = document.getElementById('toastWrap');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.style.borderColor = color + '66';
+      t.innerHTML = msg;
+      wrap.appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+
+    function updateApiBadge() {
+      const key = getGeminiApiKey();
+      const badge = document.getElementById('essayApiBadge');
+      if (key) {
+        badge.textContent = '✅ Gemini AI aktiv';
+        badge.style.color = '#2ecc71';
+      } else {
+        badge.textContent = '⚠️ Ayarlarda Gemini Key yoxdur';
+        badge.style.color = '#f39c12';
+      }
+    }
+
+    function updateEssayWordCount() {
+      const txt = (document.getElementById('essayTextInput').value || '').trim();
+      const words = txt ? txt.split(/\s+/).filter(Boolean).length : 0;
+      const pill = document.getElementById('essayWordCount');
+      pill.textContent = `${words} söz (min 100)`;
+      pill.className = 'word-pill' + (words >= 100 ? ' ok' : words >= 70 ? ' mid' : '');
+    }
+
+    function copyEssayPrompt() {
+      const txt = document.getElementById('essayPromptBox').value.trim();
+      if (!txt) { showToast('⚠️ Kopyalamaq üçün mövzu yoxdur', '#e67e22'); return; }
+      navigator.clipboard.writeText(txt).then(() => showToast('📋 Mövzu kopyalandı!', '#2ecc71'));
+    }
+
+    function clearEssayPrompt() {
+      document.getElementById('essayPromptBox').value = '';
+    }
+
+    function resetEssaySession() {
+      document.getElementById('essayTextInput').value = '';
+      updateEssayWordCount();
+      essayChatHistory = [];
+      document.getElementById('essayChatThread').innerHTML = `
+        <div class="msg ai">
+          🔄 Yeni esse üçün hazıram! Soldan mövzu yarada və ya öz esseni yazıb <b>🚀 AI ilə Yoxla</b> düyməsinə basa bilərsən.
+        </div>`;
+    }
+
+    function formatEssayMarkdown(text) {
+      let safe = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/^\s*[\*\-]\s+(.+)$/gm, '<li>$1</li>');
+      safe = safe.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
+      safe = safe.replace(/\n/g, '<br>');
+      return safe;
+    }
+
+    function appendEssayMsg(role, text) {
+      const thread = document.getElementById('essayChatThread');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+      div.innerHTML = role === 'user'
+        ? text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g, '<br>')
+        : formatEssayMarkdown(text);
+      thread.appendChild(div);
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    async function callGeminiEssay(systemInstruction, contents) {
+      const key = getGeminiApiKey();
+      if (!key) {
+        showToast('⚠️ Əvvəlcə Tracker-də Ayarlardan Gemini API Key daxil et!', '#e67e22');
+        throw new Error('NO_KEY');
+      }
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+        })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    async function generateEssayPrompt() {
+      const btn = document.getElementById('essayGenBtn');
+      const hint = (document.getElementById('essayTopicHint').value || '').trim();
+      const box = document.getElementById('essayPromptBox');
+      btn.disabled = true;
+      btn.textContent = '⏳ Yaradılır...';
+      box.value = 'Mövzu hazırlanır...';
+      try {
+        const userMsg = hint
+          ? `Mövzu sahəsi / ipucu: "${hint}". Buna uyğun 1 ədəd rəsmi DİM 26-cı sual formatında ingilis dili esse tapşırığı yarat.`
+          : `1 ədəd rəsmi DİM 11-ci sinif buraxılış imtahanı 26-cı sual formatında ingilis dili esse tapşırığı yarat.`;
+        const result = await callGeminiEssay(ESSAY_GENERATOR_SYSTEM_PROMPT, [{ role: 'user', parts: [{ text: userMsg }] }]);
+        box.value = result.trim();
+        showToast('✨ Yeni DİM mövzusu yaradıldı!', '#2ecc71');
+      } catch (e) {
+        if (e.message !== 'NO_KEY') showToast('❌ Xəta: ' + e.message, '#e74c3c');
+        box.value = '';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Yeni Mövzu Yarat';
+      }
+    }
+
+    async function gradeStudentEssay() {
+      const essay = (document.getElementById('essayTextInput').value || '').trim();
+      const promptTxt = (document.getElementById('essayPromptBox').value || '').trim();
+      if (!essay) { showToast('⚠️ Zəhmət olmasa əvvəlcə esseni yaz və ya yapışdır', '#e67e22'); return; }
+
+      const btn = document.getElementById('essayGradeBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Yoxlanılır...';
+
+      const wordCount = essay.split(/\s+/).filter(Boolean).length;
+      const userPrompt = (promptTxt ? `**Mövzu / Sual:**\n${promptTxt}\n\n` : '**Mövzu / Sual:** Şagirdin öz seçdiyi sərbəst mövzu (mətnin özündən çıxış et).\n\n')
+        + `**Şagirdin Essesi (təxmini söz sayı: ${wordCount}):**\n${essay}`;
+
+      essayChatHistory = [{ role: 'user', parts: [{ text: userPrompt }] }];
+      const thread = document.getElementById('essayChatThread');
+      thread.innerHTML = `<div class="msg user">📝 Esse yoxlanışa göndərildi (${wordCount} söz)</div><div class="msg ai" id="essayLoadingMsg">🔮 DİM meyarları ilə yoxlanılır...</div>`;
+
+      try {
+        const reply = await callGeminiEssay(ESSAY_GRADER_SYSTEM_PROMPT, essayChatHistory);
+        document.getElementById('essayLoadingMsg')?.remove();
+        essayChatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendEssayMsg('ai', reply);
+        showToast('✅ Esse qiymətləndirildi!', '#2ecc71');
+      } catch (e) {
+        document.getElementById('essayLoadingMsg')?.remove();
+        if (e.message !== 'NO_KEY') appendEssayMsg('ai', '❌ Xəta baş verdi: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 AI ilə Yoxla (0–5 Bal)';
+      }
+    }
+
+    async function sendEssayChat() {
+      const input = document.getElementById('essayChatInput');
+      const msg = (input.value || '').trim();
+      if (!msg) return;
+
+      const essay = (document.getElementById('essayTextInput').value || '').trim();
+      const promptTxt = (document.getElementById('essayPromptBox').value || '').trim();
+
+      if (essayChatHistory.length === 0) {
+        const ctx = (promptTxt ? `Mövzu:\n${promptTxt}\n\n` : '') + (essay ? `Şagirdin Essesi:\n${essay}\n\n` : '') + `Şagirdin sualı: ${msg}`;
+        essayChatHistory.push({ role: 'user', parts: [{ text: ctx }] });
+      } else {
+        essayChatHistory.push({ role: 'user', parts: [{ text: msg }] });
+      }
+
+      input.value = '';
+      appendEssayMsg('user', msg);
+
+      const sendBtn = document.getElementById('essayChatSendBtn');
+      sendBtn.disabled = true;
+      const thread = document.getElementById('essayChatThread');
+      const loadDiv = document.createElement('div');
+      loadDiv.className = 'msg ai';
+      loadDiv.textContent = '💭 Cavab hazırlanır...';
+      thread.appendChild(loadDiv);
+      thread.scrollTop = thread.scrollHeight;
+
+      try {
+        const reply = await callGeminiEssay(ESSAY_GRADER_SYSTEM_PROMPT, essayChatHistory);
+        loadDiv.remove();
+        essayChatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendEssayMsg('ai', reply);
+      } catch (e) {
+        loadDiv.remove();
+        if (e.message !== 'NO_KEY') appendEssayMsg('ai', '❌ Xəta: ' + e.message);
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    updateApiBadge();
+    updateEssayWordCount();
+  </script>
+</body>
+</html>

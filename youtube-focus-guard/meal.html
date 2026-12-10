@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍽️ Yemək İzni — NeuroLock AI Kamera</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.14), transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(34, 211, 238, 0.12), transparent 45%),
+                  #07080d;
+      color: #f5f6fa;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: min(500px, 100%);
+      background: rgba(18, 20, 30, 0.88);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 26px;
+      padding: 26px 24px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 13px;
+      border-radius: 99px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 1.45rem; font-weight: 800; margin-bottom: 6px; }
+    .sub { font-size: 0.86rem; color: #9ca3af; margin-bottom: 18px; line-height: 1.45; }
+
+    .cam-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0d0f17;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 16px;
+      display: grid;
+      place-items: center;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-capture {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.25);
+    }
+    .btn-capture:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-yt {
+      margin-top: 10px;
+      background: linear-gradient(135deg, #10b981, #22d3ee);
+      color: #fff;
+      display: none;
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-height: 22px;
+      line-height: 1.4;
+    }
+    .status.ok { color: #34d399; }
+    .status.err { color: #fda4af; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge" id="quotaBadge">🍽️ Bugünkü Şans: 4 / 4 qalıb</div>
+    <h1>Yemək İzni (10d Full + 20d Low)</h1>
+    <p class="sub">Yeməyini kameraya göstər — AI təsdiqləsə 10 dəq limitsiz YouTube, bitəndə isə videoya davam etmək üçün 20 dəq Low Access açılacaq.</p>
+
+    <div class="cam-box">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <canvas id="snapCanvas" hidden></canvas>
+    </div>
+
+    <button class="btn btn-capture" id="captureBtn">📸 Yeməyi Çək və AI-a Yoxlat</button>
+    <button class="btn btn-yt" id="goYtBtn">▶️ YouTube-a Keç (10d Full + 20d Low)</button>
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <script src="meal.js"></script>
+</body>
+</html>

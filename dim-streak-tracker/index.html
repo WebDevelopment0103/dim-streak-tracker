@@ -1,0 +1,3300 @@
+<!DOCTYPE html>
+<html lang="az">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIM Streak Tracker 🔥</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..800;1,9..144,100,400..800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --fire: #ff4500;
+      --fire-light: #ff6a00;
+      --fire-glow: rgba(255, 69, 0, 0.35);
+      --gold: #ffd700;
+      --green: #2ecc71;
+      --green-dark: #27ae60;
+      --red: #e74c3c;
+      --red-dark: #c0392b;
+      --yellow: #f1c40f;
+      --yellow-dark: #d4a90a;
+      --bg: #0f0f1a;
+      --card: #1a1a2e;
+      --card2: #16213e;
+      --text: #eaeaea;
+      --text-muted: #8888aa;
+      --accent: #7c3aed;
+      --accent-light: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── PARTICLES ─── */
+    #particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .spark {
+      position: absolute;
+      border-radius: 50%;
+      animation: float linear infinite;
+      opacity: 0;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(100vh) scale(0); opacity: 0 }
+      10% { opacity: .6 }
+      90% { opacity: .3 }
+      100% { transform: translateY(-10vh) scale(1.5); opacity: 0 }
+    }
+
+    /* ─── SETUP / AUTH SCREENS ─── */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 2000;
+      overflow-y: auto;
+      padding: 24px 16px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .setup-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 28px 24px;
+      max-width: 460px;
+      width: 100%;
+      margin: 16px auto;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .step-row { display: flex; gap: 12px; margin: 10px 0; align-items: flex-start; }
+    .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .step-text .st { font-weight: 700; font-size: 0.9rem; }
+    .step-text .ss { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+    .step-text a { color: var(--accent-light); text-decoration: none; }
+
+    .setup-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.88rem;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      resize: vertical;
+    }
+    .setup-input:focus { border-color: var(--accent-light); }
+    .setup-input::placeholder { color: var(--text-muted); }
+
+    .setup-label { font-size: 0.8rem; font-weight: 800; margin: 14px 0 6px; display: flex; gap: 6px; align-items: center; }
+    .optional-tag { font-size: 0.65rem; background: rgba(255, 255, 255, 0.08); border-radius: 6px; padding: 2px 7px; font-weight: 600; color: var(--text-muted); }
+    .error-msg { background: rgba(231, 76, 60, 0.12); border: 1px solid rgba(231, 76, 60, 0.3); border-radius: 10px; padding: 10px 14px; font-size: 0.82rem; color: #ff8080; margin-top: 10px; display: none; }
+
+    /* ─── SYNC BADGE ─── */
+    .sync-badge { position: fixed; top: 18px; right: 24px; background: var(--card2); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 99px; padding: 7px 16px; font-size: 0.82rem; font-weight: 800; display: flex; align-items: center; gap: 8px; z-index: 100; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+    .sync-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .sync-dot.ok { background: var(--green); }
+    .sync-dot.pending { background: orange; animation: blink 1s infinite; }
+    .sync-dot.local { background: var(--text-muted); }
+    .sync-dot.err { background: var(--red); }
+    @keyframes blink { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+
+    /* ─── MAIN EXPANSIVE LAYOUT ─── */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      width: 96%;
+      margin: 0 auto;
+      padding: 24px 20px 140px;
+    }
+    .page { display: none !important; }
+    .page.active { display: block !important; }
+
+    /* Wide Screen Dashboard Layout */
+    .dashboard-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    @media (min-width: 992px) {
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 28px;
+        align-items: stretch;
+      }
+      .dashboard-grid.cal-grid-layout {
+        grid-template-columns: 1.25fr 0.75fr;
+        align-items: start;
+      }
+      .dashboard-grid.settings-grid-layout {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+    }
+    .dash-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ─── HEADER ─── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 14px 26px;
+      margin: 10px 0 6px;
+      background: rgba(26, 26, 46, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(168, 85, 247, 0.2);
+      border-radius: 22px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+      text-align: left;
+    }
+    .header-left { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .header-right { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .header h1 { font-size: 1.65rem; font-weight: 900; color: #fff; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+    .header .subtitle { font-size: 0.88rem; color: var(--text-muted); font-weight: 700; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.14); }
+    .user-pill { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 0; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px; padding: 5px 12px; }
+    .user-pill img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+    .user-pill span { font-size: 0.86rem; color: var(--text); font-weight: 700; }
+
+    /* ─── TODO BUTTON ─── */
+    .todo-btn {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 8px 18px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-decoration: none;
+      margin-top: 0;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    .todo-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px) scale(1.03); border-color: rgba(53, 120, 229, 0.6); box-shadow: 0 6px 24px rgba(53, 120, 229, 0.25); }
+    .todo-btn:active { transform: scale(0.97); }
+    .todo-btn img { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; }
+    .todo-btn span { font-size: 0.9rem; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+
+    /* ─── COUNTDOWN BAR ─── */
+    .countdown-bar {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 24px 32px;
+      margin: 16px 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid rgba(124, 58, 237, 0.35);
+      box-shadow: 0 0 36px rgba(124, 58, 237, 0.12);
+    }
+    .countdown-bar .cd-left .label { font-size: 0.9rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; }
+    .countdown-bar .days { font-size: 3.4rem; font-weight: 900; color: var(--accent-light); line-height: 1.1; margin-top: 2px; }
+    .countdown-bar .days span { font-size: 1.25rem; font-weight: 800; color: var(--text-muted); margin-left: 6px; }
+    .progress-wrap { flex: 1; margin-left: 36px; }
+    .progress-bg { background: rgba(255, 255, 255, 0.08); border-radius: 99px; height: 16px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transition: width 1.2s ease; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 0.95rem; font-weight: 800; color: var(--text-muted); margin-top: 8px; }
+
+    /* ─── STREAK CARD ─── */
+    .streak-card {
+      background: var(--card);
+      border-radius: 32px;
+      padding: 36px 28px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 69, 0, 0.25);
+      margin-bottom: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 8px 32px rgba(255, 69, 0, 0.08);
+    }
+    .streak-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(255, 100, 0, .14) 0%, transparent 70%); pointer-events: none; }
+    .flame { font-size: 96px; line-height: 1; display: block; animation: flamePulse 2s ease-in-out infinite; filter: drop-shadow(0 0 32px var(--fire-glow)) drop-shadow(0 0 12px rgba(255, 165, 0, .7)); }
+    @keyframes flamePulse { 0%,100% { transform: scale(1) rotate(-2deg) } 50% { transform: scale(1.08) rotate(2deg) } }
+    .streak-num { font-size: 6.8rem; font-weight: 900; line-height: 1; margin: 8px 0; background: linear-gradient(135deg, #ff4500, #ffd700); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .streak-label { font-size: 1.25rem; font-weight: 800; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+    .streak-sub { font-size: 1.15rem; font-weight: 700; color: #fff; margin-top: 10px; }
+    .badges { display: flex; gap: 10px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+    .badge { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 10px 18px; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--text-muted); transition: all 0.2s ease; }
+    .badge.unlocked { border-color: var(--gold); color: var(--gold); background: rgba(255, 215, 0, 0.1); transform: scale(1.05); }
+
+    /* ─── STATS ROW ─── */
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .stat-card { background: var(--card); border-radius: 22px; padding: 22px 16px; text-align: center; border: 1px solid rgba(255, 255, 255, 0.07); transition: transform 0.2s ease; }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card .s-num { font-size: 2.6rem; font-weight: 900; line-height: 1.1; }
+    .stat-card .s-label { font-size: 0.82rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; }
+    .stat-card.fire .s-num { color: var(--fire); }
+    .stat-card.green .s-num { color: var(--green); }
+    .stat-card.gold .s-num { color: var(--gold); }
+
+    /* ─── WEEKLY SUBJECTS PLANNER ─── */
+    .subjects-card { background: var(--card); border-radius: 28px; padding: 28px 24px; margin-bottom: 0; flex: 1; display: flex; flex-direction: column; border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); }
+    .subjects-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .subjects-header h2 { font-size: 1.3rem; font-weight: 900; display: flex; align-items: center; gap: 8px; color: #fff; white-space: nowrap; }
+    .subjects-header-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .subjects-week-pill { font-size: 0.88rem; color: var(--accent-light); font-weight: 800; background: rgba(124, 58, 237, 0.15); padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(124, 58, 237, 0.35); white-space: nowrap; }
+    .subj-hist-btn { background: none; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; color: var(--text); font-size: 0.88rem; font-weight: 800; padding: 6px 14px; cursor: pointer; transition: all 0.2s; font-family: 'Nunito', sans-serif; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .subj-hist-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+    .subj-overall-bar { background: rgba(255, 255, 255, 0.08); border-radius: 99px; height: 10px; overflow: hidden; margin-bottom: 18px; }
+    .subj-overall-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--green-dark), var(--green)); transition: width 0.4s ease; }
+    .subj-list { display: flex; flex-direction: column; gap: 12px; }
+    .subj-item { display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; padding: 14px 18px; transition: all 0.2s ease; }
+    .subj-item:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-1px); }
+    .subj-item.completed { border-color: rgba(46, 204, 113, 0.4); background: rgba(46, 204, 113, 0.07); }
+    .subj-left { display: flex; align-items: center; gap: 14px; }
+    .subj-icon { font-size: 1.8rem; }
+    .subj-name { font-size: 1.15rem; font-weight: 800; color: #fff; }
+    .subj-target-pill { font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+    .subj-target-pill.done { color: var(--green); font-weight: 900; }
+    .subj-right { display: flex; align-items: center; gap: 12px; }
+    .subj-btn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 1.4rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; user-select: none; }
+    .subj-btn:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.08); }
+    .subj-btn:active { transform: scale(0.92); }
+    .subj-btn.plus { background: rgba(124, 58, 237, 0.25); border-color: rgba(124, 58, 237, 0.45); color: #fff; }
+    .subj-btn.plus:hover { background: var(--accent); }
+    .subj-count { min-width: 36px; text-align: center; font-size: 1.35rem; font-weight: 900; }
+    .subj-count.done { color: var(--green); }
+
+    /* ─── DAILY CARD ─── */
+    .daily-card { background: var(--card); border-radius: 28px; padding: 30px 28px; margin-bottom: 0; border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); }
+    .daily-card h2 { font-size: 1.3rem; font-weight: 900; margin-bottom: 8px; color: #fff; }
+    .daily-card .question { font-size: 1.35rem; font-weight: 800; margin: 14px 0 18px; line-height: 1.45; color: var(--text); }
+    .btn-row { display: flex; gap: 14px; }
+    .btn { flex: 1; padding: 18px 24px; border-radius: 18px; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 1.15rem; font-weight: 900; transition: all .2s ease; position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .1); opacity: 0; transition: opacity .15s; }
+    .btn:hover::after { opacity: 1; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .btn:active { transform: scale(.97); }
+    .btn-yes { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; box-shadow: 0 4px 18px rgba(46, 204, 113, 0.3); }
+    .btn-no { background: linear-gradient(135deg, var(--red), var(--red-dark)); color: #fff; box-shadow: 0 4px 18px rgba(231, 76, 60, 0.3); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-light)); color: #fff; box-shadow: 0 4px 18px rgba(124, 58, 237, 0.3); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.15); }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
+    .checked-banner { display: flex; align-items: center; gap: 16px; border-radius: 18px; padding: 20px 24px; font-weight: 800; }
+    .checked-banner.yes { background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35); }
+    .checked-banner.no { background: rgba(231, 76, 60, 0.12); border: 1px solid rgba(231, 76, 60, 0.35); }
+    .checked-banner .icon { font-size: 2.4rem; }
+
+    /* ─── TIP CARD ─── */
+    .tip-card { background: linear-gradient(135deg, rgba(124, 58, 237, .16), rgba(168, 85, 247, .09)); border: 1px solid rgba(124, 58, 237, .32); border-radius: 24px; padding: 24px 26px; margin-bottom: 20px; position: relative; overflow: hidden; }
+    .tip-card::before { content: ''; position: absolute; top: -30px; right: -30px; width: 110px; height: 110px; background: radial-gradient(circle, rgba(168, 85, 247, .2), transparent); border-radius: 50%; }
+    .tip-label { font-size: 0.85rem; font-weight: 900; color: var(--accent-light); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .tip-text { font-size: 1.15rem; font-weight: 700; line-height: 1.6; color: var(--text); }
+
+    /* ─── NOTIF CARD ─── */
+    .notif-card { background: var(--card); border-radius: 24px; padding: 22px 26px; margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: space-between; }
+    .notif-info .n-label { font-size: 0.85rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .notif-info .n-val { font-size: 1.25rem; font-weight: 900; margin-top: 4px; color: #fff; }
+    .notif-status { font-size: 0.88rem; padding: 8px 16px; border-radius: 99px; font-weight: 800; }
+    .notif-status.active { background: rgba(46, 204, 113, .16); color: var(--green); }
+    .notif-status.waiting { background: rgba(255, 165, 0, .16); color: orange; }
+
+    /* ─── MODAL ─── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .82); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(6px); }
+    .modal-overlay.hidden { display: none; }
+    .modal { background: var(--card); border-radius: 30px; padding: 32px 28px; width: 100%; max-width: 520px; border: 1px solid rgba(255, 255, 255, 0.14); animation: modalIn .28s ease; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.9) translateY(16px) } to { opacity: 1; transform: scale(1) translateY(0) } }
+    .modal h2 { font-size: 1.45rem; font-weight: 900; margin-bottom: 8px; color: #fff; }
+    .modal p { font-size: 1.05rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6; }
+    .modal textarea { width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: 1.05rem; padding: 14px 18px; resize: vertical; outline: none; display: block; transition: border-color 0.2s; min-height: 110px; }
+    .modal textarea:focus { border-color: var(--accent-light); }
+    .modal textarea::placeholder { color: var(--text-muted); }
+
+    /* ─── AI ADVICE BOX ─── */
+    .ai-advice-box { background: linear-gradient(135deg, rgba(124, 58, 237, .16), rgba(168, 85, 247, .09)); border: 1px solid rgba(124, 58, 237, .32); border-radius: 18px; padding: 18px 20px; margin-top: 16px; }
+    .ai-label { font-size: 0.8rem; font-weight: 900; color: var(--accent-light); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 8px; }
+    .ai-text { font-size: 1.05rem; line-height: 1.7; color: var(--text); }
+    .ai-loading { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 1rem; font-weight: 700; }
+    .dots span { animation: bounce 1.3s infinite; display: inline-block; }
+    .dots span:nth-child(2) { animation-delay: .18s }
+    .dots span:nth-child(3) { animation-delay: .36s }
+    @keyframes bounce { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+    .saved-reason { font-size: 0.88rem; color: var(--text-muted); margin-top: 12px; font-style: italic; }
+
+    /* ─── CALENDAR ─── */
+    .calendar-card { background: var(--card); border-radius: 28px; padding: 28px; margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2); }
+    .calendar-card h2 { font-size: 1.3rem; font-weight: 900; margin-bottom: 16px; color: #fff; }
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .cal-nav button { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text); font-size: 1.6rem; cursor: pointer; padding: 6px 18px; border-radius: 12px; transition: all .2s; }
+    .cal-nav button:hover { background: rgba(255, 255, 255, 0.14); transform: scale(1.05); }
+    .cal-nav .month-label { font-size: 1.35rem; font-weight: 900; color: #fff; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .cal-day-label { text-align: center; font-size: 0.85rem; font-weight: 800; color: var(--text-muted); padding: 8px 0; text-transform: uppercase; letter-spacing: 1px; }
+    .cal-day { aspect-ratio: 1; min-height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 800; cursor: default; background: rgba(255, 255, 255, 0.04); color: var(--text-muted); transition: all .2s; position: relative; }
+    .cal-day.today { border: 2.5px solid var(--accent-light); color: #fff; font-weight: 900; }
+    .cal-day.yes { background: var(--green); color: #fff; box-shadow: 0 4px 16px rgba(46, 204, 113, .4); font-weight: 900; }
+    .cal-day.no { background: var(--red); color: #fff; box-shadow: 0 4px 16px rgba(231, 76, 60, .4); font-weight: 900; }
+    .cal-day.missed { background: var(--yellow); color: #222; box-shadow: 0 4px 16px rgba(241, 196, 15, .4); font-weight: 900; }
+    .cal-day.yes::after { content: '✓'; position: absolute; bottom: 4px; right: 6px; font-size: .8rem; opacity: .9; font-weight: 900; }
+    .cal-day.no::after { content: '✗'; position: absolute; bottom: 4px; right: 6px; font-size: .8rem; opacity: .9; font-weight: 900; }
+    .cal-day.missed::after { content: '?'; position: absolute; bottom: 4px; right: 6px; font-size: .8rem; opacity: .8; font-weight: 900; }
+    .cal-day.empty { background: none; }
+    .cal-day:not(.empty):hover { transform: scale(1.08); }
+    .cal-day.clickable { cursor: pointer; }
+    .cal-day.clickable:hover { transform: scale(1.12); z-index: 2; box-shadow: 0 8px 24px rgba(168, 85, 247, 0.45); }
+    .cal-legend { display: flex; gap: 20px; margin-top: 18px; justify-content: center; flex-wrap: wrap; }
+    .leg { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; color: var(--text-muted); font-weight: 800; }
+    .leg-dot { width: 14px; height: 14px; border-radius: 4px; }
+
+    /* ─── HISTORY ─── */
+    .history-card { background: var(--card); border-radius: 28px; padding: 28px; margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .history-card h2 { font-size: 1.3rem; font-weight: 900; margin-bottom: 16px; color: #fff; }
+    .hist-item { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .hist-item:last-child { border-bottom: none; }
+    .hist-dot { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+    .hist-dot.yes { background: rgba(46, 204, 113, .16); }
+    .hist-dot.no { background: rgba(231, 76, 60, .16); }
+    .hist-info .h-date { font-size: 0.88rem; color: var(--text-muted); font-weight: 800; }
+    .hist-info .h-reason { font-size: 1.05rem; font-weight: 700; margin-top: 3px; color: var(--text); }
+    .hist-info .h-ai { font-size: 0.92rem; color: var(--accent-light); margin-top: 4px; font-style: italic; cursor: pointer; }
+
+    /* ─── SETTINGS ─── */
+    .settings-card { background: var(--card); border-radius: 28px; padding: 28px; margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .settings-card h2 { font-size: 1.3rem; font-weight: 900; margin-bottom: 16px; color: #fff; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row .t-label { font-size: 1.1rem; font-weight: 800; color: #fff; }
+    .toggle-row .t-sub { font-size: 0.9rem; color: var(--text-muted); margin-top: 3px; }
+    .toggle { width: 56px; height: 32px; background: rgba(255, 255, 255, 0.12); border-radius: 99px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+    .toggle.on { background: var(--accent); }
+    .toggle::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; background: #fff; border-radius: 50%; transition: left .2s; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+    .toggle.on::after { left: 28px; }
+    input[type="time"], input[type="date"], .settings-input { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: 1.05rem; font-weight: 800; padding: 10px 16px; outline: none; transition: border-color .2s; }
+    input[type="time"]:focus, input[type="date"]:focus, .settings-input:focus { border-color: var(--accent-light); }
+    .settings-input { width: 100%; margin-top: 8px; }
+
+    /* ─── TOAST ─── */
+    .toast-wrap { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    .toast { background: var(--card2); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 14px 24px; font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); animation: toastIn .28s ease, toastOut .28s ease 2.5s forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(.9) } to { opacity: 1; transform: translateY(0) scale(1) } }
+    @keyframes toastOut { from { opacity: 1 } to { opacity: 0; transform: translateY(-8px) } }
+
+    /* ─── CONFETTI ─── */
+    .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden; }
+    .conf-piece { position: absolute; width: 10px; height: 10px; border-radius: 3px; animation: confFall 1.2s ease-in forwards; }
+    @keyframes confFall { 0% { transform: translateY(-10px) rotate(0); opacity: 1 } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0 } }
+
+    /* ─── FOOTER NAV (FLOATING DOCK) ─── */
+    .footer-nav {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 36px);
+      max-width: 580px;
+      background: rgba(26, 26, 46, .94);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 16px;
+      z-index: 100;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+    }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 8px 24px; border-radius: 18px; transition: all .2s ease; border: none; background: none; color: var(--text-muted); font-family: 'Nunito', sans-serif; }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .nav-btn.active { color: var(--accent-light); background: rgba(124, 58, 237, 0.18); border: 1px solid rgba(124, 58, 237, 0.35); }
+    .nav-btn .nav-icon { font-size: 1.6rem; }
+    .nav-btn .nav-label { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; }
+
+    /* ─── MISC ─── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
+
+    /* ─── RETRO EDIT MINI MODAL ─── */
+    .retro-modal { position: fixed; z-index: 1050; background: var(--card); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 20px; padding: 20px; min-width: 260px; box-shadow: 0 10px 40px rgba(0,0,0,0.7); animation: modalIn 0.2s ease; }
+    .retro-modal h3 { font-size: 1rem; font-weight: 900; margin-bottom: 12px; text-align: center; }
+    .retro-modal .retro-btns { display: flex; gap: 10px; }
+    .retro-modal .retro-btns button { flex: 1; padding: 12px; border-radius: 14px; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 0.95rem; font-weight: 800; transition: all 0.15s; }
+    .retro-modal .retro-btns .rbtn-yes { background: var(--green); color: #fff; }
+    .retro-modal .retro-btns .rbtn-no { background: var(--red); color: #fff; }
+    .retro-modal .retro-btns .rbtn-cancel { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid rgba(255,255,255,0.1); }
+    .retro-modal .retro-btns button:hover { opacity: 0.85; transform: scale(0.97); }
+
+    /* ════════════════════════════════════════════════════════════
+       MOBILE RESPONSIVE STYLES (Screen width <= 768px)
+       Desktop styles remain 100% untouched and expansive!
+       ════════════════════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .app {
+        width: 100%;
+        padding: 14px 12px 105px;
+      }
+
+      .sync-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 3px 9px;
+        font-size: 0.7rem;
+      }
+
+      .dashboard-grid {
+        gap: 16px;
+      }
+
+      .dash-col {
+        gap: 16px;
+      }
+
+      /* Header */
+      .header {
+        padding: 12px 16px;
+        border-radius: 18px;
+        gap: 10px;
+      }
+      .header h1 {
+        font-size: 1.25rem;
+        letter-spacing: 1px;
+        gap: 6px;
+      }
+      .header .subtitle {
+        font-size: 0.78rem;
+        padding-left: 8px;
+      }
+      .todo-btn {
+        padding: 5px 12px;
+        border-radius: 12px;
+        margin-top: 0;
+        gap: 6px;
+      }
+      .todo-btn img {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+      }
+      .todo-btn span {
+        font-size: 0.78rem;
+      }
+
+      /* Countdown Bar */
+      .countdown-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px 16px;
+        border-radius: 20px;
+        gap: 12px;
+        margin: 8px 0 14px;
+      }
+      .countdown-bar .cd-left {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .countdown-bar .cd-left .label {
+        font-size: 0.8rem;
+        letter-spacing: 1px;
+      }
+      .countdown-bar .days {
+        font-size: 2.2rem;
+      }
+      .countdown-bar .days span {
+        font-size: 0.92rem;
+      }
+      .progress-wrap {
+        margin-left: 0;
+        width: 100%;
+      }
+      .progress-bg {
+        height: 12px;
+      }
+      .progress-label {
+        font-size: 0.82rem;
+        margin-top: 5px;
+      }
+
+      /* Streak Card */
+      .streak-card {
+        padding: 22px 16px 18px;
+        border-radius: 22px;
+        margin-bottom: 0;
+      }
+      .flame {
+        font-size: 68px;
+      }
+      .streak-num {
+        font-size: 4.6rem;
+        margin: 4px 0;
+      }
+      .streak-label {
+        font-size: 1rem;
+        letter-spacing: 1.2px;
+      }
+      .streak-sub {
+        font-size: 0.95rem;
+        margin-top: 6px;
+      }
+      .badges {
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .badge {
+        padding: 6px 12px;
+        font-size: 0.78rem;
+        border-radius: 10px;
+      }
+
+      /* Stats Row */
+      .stats-row {
+        gap: 8px;
+        margin-bottom: 0;
+      }
+      .stat-card {
+        padding: 14px 6px;
+        border-radius: 16px;
+      }
+      .stat-card .s-num {
+        font-size: 1.75rem;
+      }
+      .stat-card .s-label {
+        font-size: 0.7rem;
+        letter-spacing: 0.5px;
+        margin-top: 4px;
+      }
+
+      /* Weekly Subjects Planner */
+      .subjects-card {
+        padding: 18px 14px;
+        border-radius: 22px;
+        margin-bottom: 0;
+      }
+      .subjects-header {
+        margin-bottom: 12px;
+      }
+      .subjects-header h2 {
+        font-size: 1.05rem;
+      }
+      .subjects-week-pill {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+      }
+      .subj-hist-btn {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+      }
+      .subj-overall-bar {
+        height: 8px;
+        margin-bottom: 14px;
+      }
+      .subj-list {
+        gap: 9px;
+      }
+      .subj-item {
+        padding: 10px 10px;
+        border-radius: 14px;
+        gap: 6px;
+      }
+      .subj-left {
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .subj-icon {
+        font-size: 1.35rem;
+      }
+      .subj-name {
+        font-size: 0.9rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .subj-target-pill {
+        font-size: 0.72rem;
+      }
+      .subj-right {
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .subj-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 1.15rem;
+        border-radius: 9px;
+      }
+      .subj-count {
+        min-width: 24px;
+        font-size: 1.1rem;
+      }
+
+      /* Daily Card */
+      .daily-card {
+        padding: 18px 14px;
+        border-radius: 22px;
+        margin-bottom: 0;
+      }
+      .daily-card h2 {
+        font-size: 1.05rem;
+        margin-bottom: 6px;
+      }
+      .daily-card .question {
+        font-size: 1rem;
+        margin: 8px 0 12px;
+        line-height: 1.38;
+      }
+      .btn-row {
+        gap: 8px;
+      }
+      .btn {
+        padding: 13px 10px;
+        font-size: 0.92rem;
+        border-radius: 13px;
+      }
+      .checked-banner {
+        padding: 12px 14px;
+        border-radius: 14px;
+        gap: 10px;
+        font-size: 0.9rem;
+      }
+      .checked-banner .icon {
+        font-size: 1.6rem;
+      }
+
+      /* Tip Card & Notif Card */
+      .tip-card {
+        padding: 16px 16px;
+        border-radius: 18px;
+        margin-bottom: 0;
+      }
+      .tip-label {
+        font-size: 0.75rem;
+        letter-spacing: 1.5px;
+        margin-bottom: 6px;
+      }
+      .tip-text {
+        font-size: 0.92rem;
+        line-height: 1.5;
+      }
+
+      .notif-card {
+        padding: 14px 16px;
+        border-radius: 18px;
+        margin-bottom: 0;
+      }
+      .notif-info .n-label {
+        font-size: 0.72rem;
+      }
+      .notif-info .n-val {
+        font-size: 1rem;
+      }
+      .notif-status {
+        font-size: 0.75rem;
+        padding: 5px 10px;
+      }
+
+      /* Calendar Page Mobile */
+      .calendar-card {
+        padding: 16px 10px;
+        border-radius: 22px;
+        margin-bottom: 0;
+      }
+      .cal-nav {
+        margin-bottom: 10px;
+      }
+      .cal-nav .month-label {
+        font-size: 1.1rem;
+      }
+      .cal-nav button {
+        font-size: 1.25rem;
+        padding: 4px 12px;
+        border-radius: 10px;
+      }
+      .cal-grid {
+        gap: 4px;
+      }
+      .cal-day-label {
+        font-size: 0.7rem;
+        padding: 3px 0;
+      }
+      .cal-day {
+        min-height: 38px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+      }
+      .cal-day.yes::after,
+      .cal-day.no::after,
+      .cal-day.missed::after {
+        font-size: 0.6rem;
+        bottom: 1px;
+        right: 2px;
+      }
+      .cal-legend {
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .leg {
+        font-size: 0.75rem;
+        gap: 4px;
+      }
+      .leg-dot {
+        width: 10px;
+        height: 10px;
+      }
+
+      .history-card {
+        padding: 18px 14px;
+        border-radius: 22px;
+        margin-bottom: 0;
+      }
+      .history-card h2 {
+        font-size: 1.05rem;
+        margin-bottom: 12px;
+      }
+      .hist-item {
+        padding: 10px 0;
+        gap: 10px;
+      }
+      .hist-dot {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        font-size: 1rem;
+      }
+      .hist-info .h-date {
+        font-size: 0.78rem;
+      }
+      .hist-info .h-reason {
+        font-size: 0.9rem;
+      }
+      .hist-info .h-ai {
+        font-size: 0.82rem;
+      }
+
+      /* Settings Page Mobile */
+      .settings-card {
+        padding: 18px 14px;
+        border-radius: 22px;
+        margin-bottom: 0;
+      }
+      .settings-card h2 {
+        font-size: 1.05rem;
+        margin-bottom: 10px;
+      }
+      .toggle-row {
+        padding: 11px 0;
+        gap: 8px;
+      }
+      .toggle-row .t-label {
+        font-size: 0.92rem;
+      }
+      .toggle-row .t-sub {
+        font-size: 0.76rem;
+      }
+      .toggle {
+        width: 48px;
+        height: 28px;
+      }
+      .toggle::after {
+        width: 20px;
+        height: 20px;
+      }
+      .toggle.on::after {
+        left: 24px;
+      }
+      input[type="time"], input[type="date"], .settings-input {
+        font-size: 0.88rem;
+        padding: 8px 10px;
+        border-radius: 10px;
+      }
+
+      /* Floating Dock Menu */
+      .footer-nav {
+        bottom: 10px;
+        width: calc(100% - 20px);
+        padding: 6px 8px;
+        border-radius: 22px;
+      }
+      .nav-btn {
+        padding: 6px 12px;
+        border-radius: 14px;
+        gap: 2px;
+      }
+      .nav-btn .nav-icon {
+        font-size: 1.3rem;
+      }
+      .nav-btn .nav-label {
+        font-size: 0.68rem;
+        letter-spacing: 0.3px;
+      }
+
+      /* Modals */
+      .modal {
+        padding: 22px 16px;
+        border-radius: 24px;
+        max-width: 94%;
+      }
+      .modal h2 {
+        font-size: 1.15rem;
+      }
+      .modal p {
+        font-size: 0.88rem;
+      }
+      .modal textarea {
+        font-size: 0.92rem;
+        padding: 12px 14px;
+      }
+      .setup-card {
+        padding: 20px 14px;
+        border-radius: 20px;
+      }
+    }
+
+    /* Extra Small Screen Adjustments (<= 380px) */
+    @media (max-width: 380px) {
+      .header h1 {
+        font-size: 1.35rem;
+      }
+      .streak-num {
+        font-size: 3.8rem;
+      }
+      .stat-card .s-num {
+        font-size: 1.5rem;
+      }
+      .stat-card .s-label {
+        font-size: 0.65rem;
+      }
+      .btn {
+        font-size: 0.85rem;
+        padding: 11px 6px;
+      }
+      .cal-day {
+        min-height: 32px;
+        font-size: 0.8rem;
+      }
+      .nav-btn {
+        padding: 4px 6px;
+      }
+      .nav-btn .nav-label {
+        font-size: 0.62rem;
+      }
+    }
+
+    /* ═══════════════════════════════════════════════
+       TOOLS PAGE
+    ═══════════════════════════════════════════════ */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 18px;
+      padding: 10px 0;
+    }
+    .tool-card {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 28px 16px 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .tool-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 32px rgba(255,69,0,0.25);
+      border-color: rgba(255,69,0,0.4);
+    }
+    .tool-icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .tool-name { font-size: 1rem; font-weight: 900; color: #fff; margin-bottom: 6px; }
+    .tool-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+
+    /* ═══ 7-DAY WEEKLY ROUTINE CARD ═══ */
+    .routine-card {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 24px 28px;
+      margin-top: 20px;
+      margin-bottom: 0;
+      border: 1px solid rgba(168, 85, 247, 0.22);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.25);
+    }
+    .bottom-info-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    @media (max-width: 760px) {
+      .bottom-info-row { grid-template-columns: 1fr; gap: 14px; }
+    }
+    .routine-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .routine-head h2 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+    .routine-progress-pill {
+      background: rgba(124, 58, 237, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #d8b4fe;
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 20px;
+    }
+    .routine-progress-pill.all-done {
+      background: rgba(46, 204, 113, 0.16);
+      border-color: rgba(46, 204, 113, 0.45);
+      color: #2ecc71;
+    }
+    .routine-days-tabs {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .r-day-tab {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 10px 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      color: var(--text-muted);
+      font-family: inherit;
+    }
+    .r-day-tab:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(168, 85, 247, 0.4);
+      color: #fff;
+    }
+    .r-day-tab .r-num {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .r-day-tab .r-short {
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .r-day-tab .r-cnt {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      margin-top: 2px;
+    }
+    .r-day-tab.is-today {
+      border-color: rgba(255, 106, 0, 0.55);
+      background: linear-gradient(135deg, rgba(255, 69, 0, 0.14), rgba(255, 106, 0, 0.05));
+    }
+    .r-day-tab.is-today::before {
+      content: 'BUGÜN';
+      position: absolute;
+      top: -9px;
+      background: linear-gradient(135deg, var(--fire), var(--fire-light));
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 8px rgba(255, 69, 0, 0.5);
+    }
+    .r-day-tab.active {
+      border-color: var(--accent-light);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.25), rgba(168, 85, 247, 0.1));
+      box-shadow: 0 4px 18px rgba(124, 58, 237, 0.3);
+      transform: translateY(-2px);
+    }
+    .r-day-tab.is-today.active {
+      border-color: var(--fire-light);
+      background: linear-gradient(135deg, rgba(255, 69, 0, 0.25), rgba(255, 106, 0, 0.12));
+      box-shadow: 0 6px 22px rgba(255, 69, 0, 0.35);
+    }
+    .r-day-tab.day-done {
+      border-color: rgba(46, 204, 113, 0.75);
+      background: linear-gradient(135deg, rgba(46, 204, 113, 0.24), rgba(39, 174, 96, 0.1));
+      box-shadow: 0 4px 16px rgba(46, 204, 113, 0.22);
+    }
+    .r-day-tab.day-done .r-num {
+      color: #6ee7b7;
+    }
+    .r-day-tab.day-done .r-cnt {
+      background: rgba(46, 204, 113, 0.3);
+      color: #fff;
+      font-weight: 900;
+    }
+    .subj-hist-btn.active-edit {
+      background: rgba(255, 106, 0, 0.22);
+      border-color: rgba(255, 106, 0, 0.65);
+      color: #ff9f43;
+    }
+    .routine-edit-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .r-act-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+    .r-act-btn:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.06); }
+    .r-act-btn.del:hover { background: rgba(231, 76, 60, 0.28); border-color: rgba(231, 76, 60, 0.55); }
+    .routine-add-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(168, 85, 247, 0.4);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .routine-add-input {
+      flex: 2;
+      min-width: 180px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: #fff;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .routine-add-input:focus { border-color: var(--accent-light); }
+    .routine-add-select {
+      flex: 1;
+      min-width: 130px;
+      background: #16162a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: #fff;
+      padding: 9px 10px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .routine-add-time {
+      flex: 1 1 120px;
+      min-width: 110px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: #fff;
+      padding: 9px 10px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .routine-add-box .btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      width: auto;
+    }
+    .routine-day-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .routine-day-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .routine-today-tag {
+      background: rgba(255, 106, 0, 0.2);
+      border: 1px solid rgba(255, 106, 0, 0.5);
+      color: #ff9f43;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+    .routine-tasks-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 10px;
+    }
+    .routine-task {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 13px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      user-select: none;
+    }
+    .routine-task:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(168, 85, 247, 0.35);
+    }
+    .routine-task.done {
+      background: rgba(46, 204, 113, 0.08);
+      border-color: rgba(46, 204, 113, 0.3);
+    }
+    .routine-check {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: transparent;
+      transition: all 0.18s;
+    }
+    .routine-task.done .routine-check {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .routine-task-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .routine-task-text {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .routine-task.done .routine-task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .routine-task-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .routine-subj-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .routine-time-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: rgba(255, 106, 0, 0.16);
+      border: 1px solid rgba(255, 106, 0, 0.35);
+      color: #ff9f43;
+    }
+    @media (max-width: 760px) {
+      .routine-card { padding: 18px 14px; border-radius: 20px; }
+      .routine-days-tabs { grid-template-columns: repeat(4, 1fr); gap: 8px; padding-top: 8px; }
+      .r-day-tab { padding: 10px 4px; }
+      .r-day-tab .r-num { font-size: 0.82rem; }
+      .routine-tasks-list { grid-template-columns: 1fr; }
+      .routine-add-input, .routine-add-select, .routine-add-time { flex: 1 1 100%; }
+      .routine-add-box .btn { flex: 1 1 auto; }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div id="particles"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+  <div class="confetti" id="confetti"></div>
+
+  <!-- ══════════════════════════════════════════
+     SETUP SCREEN
+══════════════════════════════════════════ -->
+  <div id="setupScreen" class="screen-overlay" style="display:none">
+    <div style="max-width:460px;width:100%;text-align:center;padding:32px 0 20px">
+      <div style="font-size:3.5rem">🔥</div>
+      <h1 style="font-size:1.6rem;font-weight:900;margin:10px 0 4px">DIM Tracker</h1>
+      <p style="color:var(--text-muted);font-size:0.88rem">Bütün cihazlarda sinxron üçün Firebase quraşdır</p>
+    </div>
+
+    <div class="setup-card">
+      <h3 style="font-size:0.95rem;font-weight:800;margin-bottom:14px;color:var(--accent-light)">🔧 Firebase Quraşdırması</h3>
+
+      <div class="step-row"><div class="step-num">1</div><div class="step-text"><div class="st">Firebase Console-a get</div><div class="ss"><a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → "Add project" et</div></div></div>
+      <div class="step-row"><div class="step-num">2</div><div class="step-text"><div class="st">Web App əlavə et</div><div class="ss">Project Settings → "Add app" → Web icon (&lt;/&gt;) → Register</div></div></div>
+      <div class="step-row"><div class="step-num">3</div><div class="step-text"><div class="st">Firestore Database aktiv et</div><div class="ss">Sol menyu → Firestore Database → Create database → Test mode</div></div></div>
+      <div class="step-row"><div class="step-num">4</div><div class="step-text"><div class="st">Google Auth aktiv et</div><div class="ss">Authentication → Sign-in method → Google → Enable et</div></div></div>
+      <div class="step-row"><div class="step-num">5</div><div class="step-text"><div class="st">Config-i kopyala</div><div class="ss">Project Settings → "Your apps" → SDK setup → Config → kopyala, aşağıya yapışdır</div></div></div>
+
+      <div class="setup-label">Firebase Config JSON:</div>
+      <textarea class="setup-input" id="fbConfigInput" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456..."
+}'></textarea>
+
+      <div class="setup-label">
+        Gemini API Key <span class="optional-tag">İstəyə bağlı</span>
+        <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600">— AI məsləhəti üçün</span>
+      </div>
+      <input type="text" class="setup-input" id="geminiKeyInput" style="resize:none;min-height:auto" placeholder="AIzaSy..." />
+      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px">
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent-light)">aistudio.google.com</a> → Get API key (pulsuz)
+      </div>
+
+      <div class="error-msg" id="setupError"></div>
+
+      <div class="btn-row" style="margin-top:18px">
+        <button class="btn btn-secondary" onclick="skipFirebase()">💾 Sadəcə Lokal</button>
+        <button class="btn btn-primary" onclick="setupFirebase()">🔥 Firebase Qoş</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════════ -->
+  <div id="authScreen" class="screen-overlay" style="display:none">
+    <div class="setup-card" style="margin-top:80px;text-align:center">
+      <div style="font-size:3.5rem;margin-bottom:14px">🔐</div>
+      <h2 style="font-size:1.3rem;font-weight:900;margin-bottom:7px">Google ilə daxil ol</h2>
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:26px;line-height:1.6">
+        Hesabına bağlı məlumatların bütün cihazlarda — telefon, kompüter — eyni görünəcək
+      </p>
+      <button class="btn btn-primary" style="width:100%;padding:15px;font-size:1rem" onclick="signInWithGoogle()">
+        🔑 Google ilə daxil ol
+      </button>
+      <button class="btn btn-secondary" style="width:100%;margin-top:11px" onclick="skipFirebase()">
+        Lokaldə davam et
+      </button>
+      <div id="authError" style="color:var(--red);margin-top:11px;font-size:0.82rem"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+     REASON + AI MODAL
+══════════════════════════════════════════ -->
+  <div class="modal-overlay hidden" id="reasonModal" onclick="if(event.target === this) closeReasonModal()">
+    <div class="modal">
+      <div id="reasonPhase1">
+        <h2>😔 Nə oldu bu gün?</h2>
+        <p>Səbəbi yaz — AI sənə fərdi məsləhət verəcək!</p>
+        <textarea id="reasonInput" placeholder="Məsələn: Yorğun idim, iş çox idi, vaxt tapmadım..."></textarea>
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn btn-secondary" onclick="skipReason()">Keç</button>
+          <button class="btn btn-primary" onclick="submitReason()">🤖 AI Məsləhəti Al</button>
+        </div>
+      </div>
+      <div id="reasonPhase2" style="display:none">
+        <div style="text-align:center;margin-bottom:16px">
+          <span style="font-size:2.2rem">🤖</span>
+          <h2 style="margin:7px 0 0">AI Məsləhəti</h2>
+        </div>
+        <div id="aiAdviceContainer" class="ai-advice-box">
+          <div class="ai-loading"><span>🔮</span> Düşünür <span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
+        </div>
+        <div class="saved-reason" id="savedReasonDisplay"></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="closeReasonModal()">✅ Bağla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+     RETRO EDIT MODAL (for calendar day editing)
+══════════════════════════════════════════ -->
+  <div class="modal-overlay hidden" id="retroModal" onclick="if(event.target === this) closeRetroModal()">
+    <div class="modal" style="max-width:320px">
+      <div style="text-align:center;margin-bottom:4px">
+        <span style="font-size:2rem" id="retroEmoji">📅</span>
+        <h2 id="retroTitle" style="margin:6px 0 2px;font-size:1.05rem">Gün Düzəlişi</h2>
+        <p id="retroDateDisplay" style="font-size:0.82rem;margin-bottom:8px">...</p>
+      </div>
+      <div id="retroCurrentStatus" style="text-align:center;font-size:0.78rem;color:var(--text-muted);margin-bottom:12px"></div>
+      <div class="btn-row" style="gap:8px">
+        <button class="btn btn-yes" style="font-size:0.88rem;padding:11px" onclick="retroAnswer('yes')">✅ Oxudum</button>
+        <button class="btn btn-no" style="font-size:0.88rem;padding:11px" onclick="retroAnswer('no')">❌ Oxumadım</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-secondary" style="flex:1;font-size:0.8rem;padding:8px" onclick="retroClear()">🗑️ Cavabsız et</button>
+        <button class="btn btn-secondary" style="flex:1;font-size:0.8rem;padding:8px" onclick="closeRetroModal()">Bağla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+     WEEKLY HISTORY MODAL
+══════════════════════════════════════════ -->
+  <div class="modal-overlay hidden" id="weeklyHistModal" onclick="if(event.target === this) closeWeeklyHistModal()">
+    <div class="modal" style="max-height:85vh;overflow-y:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0;font-size:1.15rem">📜 Həftəlik Nəticələr</h2>
+        <button onclick="closeWeeklyHistModal()" style="background:none;border:none;color:var(--text-muted);font-size:1.5rem;cursor:pointer;padding:0 6px">×</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px">Bazar ertəsindən Bazar gününə qədər keçmiş həftələrin fənn göstəriciləri:</p>
+      <div id="weeklyHistList"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════ -->
+  <div id="mainApp" style="display:none">
+
+    <!-- Sync Badge -->
+    <div class="sync-badge" id="syncBadge">
+      <div class="sync-dot local" id="syncDot"></div>
+      <span id="syncText">Lokal</span>
+    </div>
+
+    <div class="app">
+
+      <!-- ═══ PAGE: HOME ═══ -->
+      <div class="page active" id="page-home">
+
+        <div class="header">
+          <div class="header-left">
+            <h1>🎓 DIM Tracker</h1>
+            <div class="subtitle">İmtahana qədər vaxt</div>
+          </div>
+          <div class="header-right">
+            <div class="user-pill" id="userPill" style="display:none">
+              <img id="userAvatar" referrerpolicy="no-referrer" onerror="this.style.display='none'" alt="">
+              <span id="userName"></span>
+              <span style="color:var(--text-muted)">·</span>
+              <span style="font-size:0.72rem;color:var(--text-muted);cursor:pointer" onclick="signOut()">Çıx</span>
+            </div>
+
+            <!-- To Do Button -->
+            <a class="todo-btn" href="ms-todo:" title="Microsoft To Do aç" onclick="openToDo(event)">
+              <img src="todo-icon.png" alt="To Do" />
+              <span>To Do</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Countdown -->
+        <div class="countdown-bar">
+          <div class="cd-left">
+            <div class="label">Qalan günlər</div>
+            <div class="days" id="daysLeft">— <span>gün</span></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bg">
+              <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <div class="progress-label">
+              <span id="progressPct">0%</span>
+              <span id="progressDone">0/110 gün</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Columns -->
+        <div class="dashboard-grid">
+          <!-- Left Column -->
+          <div class="dash-col">
+            <!-- Streak -->
+            <div class="streak-card">
+              <span class="flame" id="flameEmoji">🔥</span>
+              <div class="streak-num" id="streakNum">0</div>
+              <div class="streak-label">Günlük Streak</div>
+              <div class="streak-sub" id="streakSub">Bugün ilk addımı at! 💪</div>
+              <div class="badges" id="badgesRow"></div>
+            </div>
+
+            <!-- Daily Check (replaces Streak/Oxudum stats row) -->
+            <div class="daily-card" id="dailyCard">
+              <h2>📋 Günlük Yoxlama</h2>
+              <div class="question">Bu gün tam olaraq özünü işlədib dərs oxudunmu?</div>
+              <div class="btn-row" id="dailyBtns" style="margin-top:14px">
+                <button class="btn btn-no" onclick="answerNo()">❌ Oxumadım</button>
+                <button class="btn btn-yes" onclick="answerYes()">✅ Bəli, oxudum!</button>
+              </div>
+            </div>
+          </div><!-- /.dash-col (left) -->
+
+          <!-- Right Column -->
+          <div class="dash-col">
+            <!-- ═══ WEEKLY SUBJECTS PLANNER ═══ -->
+            <div class="subjects-card">
+              <div class="subjects-header">
+                <h2>📚 Həftəlik Fənn Planı</h2>
+                <div class="subjects-header-right">
+                  <span class="subjects-week-pill" id="subjectsWeekLabel">...</span>
+                  <button class="subj-hist-btn" id="subjEditTargetBtn" onclick="toggleSubjectTargetEdit()">⚙️ Hədəflər</button>
+                  <button class="subj-hist-btn" onclick="openWeeklyHistModal()">📜 Arxiv</button>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:0.74rem;color:var(--text-muted);margin-bottom:5px;font-weight:700">
+                <span id="subjTargetsSummary">Hədəf: ...</span>
+                <span id="subjOverallLabel" style="white-space:nowrap">0/15</span>
+              </div>
+              <div class="subj-overall-bar">
+                <div class="subj-overall-fill" id="subjOverallFill" style="width:0%"></div>
+              </div>
+              <div class="subj-list" id="subjList"></div>
+            </div>
+          </div><!-- /.dash-col (right) -->
+        </div><!-- /.dashboard-grid -->
+
+        <!-- ═══ 7-DAY WEEKLY ROUTINE ═══ -->
+        <div class="routine-card" id="routineCard">
+          <div class="routine-head">
+            <h2>🗓️ Həftəlik Dərs Cədvəli</h2>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="routine-progress-pill" id="routineProgressPill">0/0 tapşırıq</span>
+              <button class="subj-hist-btn" id="routineEditBtn" onclick="toggleRoutineEdit()">✏️ Redaktə</button>
+            </div>
+          </div>
+          <div class="routine-days-tabs" id="routineDaysTabs"></div>
+          <div class="routine-day-banner">
+            <div class="routine-day-title" id="routineDayTitle">1-ci gün</div>
+            <span class="routine-today-tag" id="routineTodayTag" style="display:none">🔥 BUGÜN</span>
+          </div>
+          <div class="routine-tasks-list" id="routineTasksList"></div>
+          <div id="routineEditPanel" style="display:none"></div>
+        </div>
+
+        <!-- Bottom Info Row: Tip + Notif -->
+        <div class="bottom-info-row">
+          <div class="tip-card" style="margin-bottom:0">
+            <div class="tip-label">💡 Günün məsləhəti</div>
+            <div class="tip-text" id="tipText">Yüklənir...</div>
+          </div>
+
+          <div class="notif-card" style="margin-bottom:0">
+            <div class="notif-info">
+              <div class="n-label">📣 Günlük xatırlatma</div>
+              <div class="n-val" id="notifTime">09:00 – 12:00</div>
+            </div>
+            <div class="notif-status" id="notifStatus">Gözləyir</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ PAGE: CALENDAR ═══ -->
+      <div class="page" id="page-calendar">
+        <div class="header">
+          <h1>📅 Təqvim</h1>
+          <div class="subtitle">Oxuma tarixçən — günə bas dəyişdir</div>
+        </div>
+
+        <div class="dashboard-grid cal-grid-layout">
+          <div class="dash-col">
+            <div class="calendar-card">
+              <div class="cal-nav">
+                <button onclick="prevMonth()">‹</button>
+                <span class="month-label" id="calMonthLabel"></span>
+                <button onclick="nextMonth()">›</button>
+              </div>
+              <div class="cal-grid" id="calGrid"></div>
+              <div class="cal-legend" style="margin-top:12px">
+                <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>Oxudum</div>
+                <div class="leg"><div class="leg-dot" style="background:var(--red)"></div>Oxumadım</div>
+                <div class="leg"><div class="leg-dot" style="background:var(--yellow)"></div>Cavabsız</div>
+                <div class="leg"><div class="leg-dot" style="background:rgba(255,255,255,0.08)"></div>Gələcək</div>
+              </div>
+            </div>
+
+            <div class="stats-row">
+              <div class="stat-card green">
+                <div class="s-num" id="calYes">0</div>
+                <div class="s-label">✅ Oxudum</div>
+              </div>
+              <div class="stat-card">
+                <div class="s-num" style="color:var(--red)" id="calNo">0</div>
+                <div class="s-label">❌ Oxumadım</div>
+              </div>
+              <div class="stat-card gold">
+                <div class="s-num" id="calRate">0%</div>
+                <div class="s-label">📊 Faiz</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-col">
+            <div class="history-card">
+              <h2>📝 Son Qeydlər</h2>
+              <div id="historyList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PAGE: SETTINGS ═══ -->
+      <div class="page" id="page-settings">
+        <div class="header">
+          <h1>⚙️ Ayarlar</h1>
+          <div class="subtitle">Tənzimləmələr</div>
+        </div>
+
+        <div class="dashboard-grid settings-grid-layout">
+          <div class="dash-col">
+            <div class="settings-card">
+              <h2>🎓 İmtahan Tarixi</h2>
+              <div class="toggle-row">
+                <div>
+                  <div class="t-label">DIM imtahanı tarixi</div>
+                  <div class="t-sub">16.11.2026 tarixindən etibarən hesablanır</div>
+                </div>
+                <input type="date" id="examDateInput" onchange="saveExamDate()" />
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <h2>🔔 Xatırlatma & Zəng Siqnalı</h2>
+              <div class="toggle-row">
+                <div>
+                  <div class="t-label">Brauzer bildirişi & Səs</div>
+                  <div class="t-sub">Hər gün xatırlat</div>
+                </div>
+                <div class="toggle" id="notifToggle" onclick="toggleNotif()"></div>
+              </div>
+              <div style="margin-top:10px">
+                <button class="btn btn-secondary" style="width:100%;font-size:0.8rem;padding:9px" onclick="testNotification()">
+                  🔔 Zəng səsini yoxla (Alarm Chime)
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <h2>🤖 Gemini AI Key</h2>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">
+                "Xeyr" dedikdə real-time AI məsləhəti üçün. <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent-light);white-space:nowrap">Pulsuz al →</a>
+              </p>
+              <input type="text" class="settings-input" id="geminiKeySettings" placeholder="AIzaSy..." oninput="saveGeminiKey()" />
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:5px" id="geminiKeyStatus"></div>
+            </div>
+          </div>
+
+          <div class="dash-col">
+            <div class="settings-card">
+              <h2>☁️ Hesab</h2>
+              <div id="accountSection"></div>
+            </div>
+
+            <div class="settings-card">
+              <h2>⚠️ Məlumatları Sıfırla</h2>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">Bütün streak və qeyd məlumatlarını sil</p>
+              <button class="btn btn-no" style="width:100%" onclick="confirmReset()">🗑️ Hər şeyi sıfırla</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-top:20px;font-size:0.72rem;color:var(--text-muted)">
+          DIM Streak Tracker v3.0 • 🔥 Sarı Günlər + Retro Edit + Notifications
+        </div>
+      </div>
+
+      <!-- ═══ PAGE: TOOLS ═══ -->
+      <div class="page" id="page-tools">
+        <div class="header">
+          <h1>🛠️ Alətlər</h1>
+          <div class="subtitle">Fokuslanmaq üçün alətlər</div>
+        </div>
+        <div class="tools-grid">
+          <div class="tool-card" onclick="openPomodoro()">
+            <div class="tool-icon">⏱️</div>
+            <div class="tool-name">Goggins Pomodoro</div>
+            <div class="tool-desc">David Goggins ilə fokus seans — zəifliyi rədd et!</div>
+          </div>
+          <div class="tool-card" onclick="openEssayLab()">
+            <div class="tool-icon">✍️</div>
+            <div class="tool-name">DİM AI Essay Lab</div>
+            <div class="tool-desc">11-ci sinif esse mövzusu yarat, 0–5 balla yoxlat və AI ilə danış!</div>
+          </div>
+          <div class="tool-card" onclick="window.location.href='english-conspect.html'">
+            <div class="tool-icon">📖</div>
+            <div class="tool-name">İngilis Dili Konspekti</div>
+            <div class="tool-desc">DİM qrammatika qaydaları, tələlər, drag-and-drop və Firebase sinxronu!</div>
+          </div>
+          <div class="tool-card" onclick="window.location.href='pdf-editor.html'">
+            <div class="tool-icon">🎨</div>
+            <div class="tool-name">Freeform PDF Editor</div>
+            <div class="tool-desc">Apple Freeform üslubunda PDF aç, Smart Draw, fiqurlar, qələm və pozan ilə işlə!</div>
+          </div>
+          <div class="tool-card" onclick="window.location.href='pdf-mobile.html'">
+            <div class="tool-icon">📱</div>
+            <div class="tool-name">Freeform Mobile App</div>
+            <div class="tool-desc">Telefon üçün 0-donma sürətli PDF + Freeform qeyd tətbiqi (offline yüklənə bilən)!</div>
+          </div>
+          <div class="tool-card" onclick="window.location.href='neurolock.html'">
+            <div class="tool-icon">🧬</div>
+            <div class="tool-name">NeuroLock Studio</div>
+            <div class="tool-desc">60s beyin kilidi, Zeigarnik girişi, 40Hz Gamma, Fikir Parkovkası və NSDR!</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.app -->
+
+    <!-- Footer Nav -->
+    <nav class="footer-nav">
+      <button class="nav-btn active" id="nav-home" onclick="showPage('home')">
+        <span class="nav-icon">🏠</span><span class="nav-label">Ana Səhifə</span>
+      </button>
+      <button class="nav-btn" id="nav-calendar" onclick="showPage('calendar')">
+        <span class="nav-icon">📅</span><span class="nav-label">Təqvim</span>
+      </button>
+      <button class="nav-btn" id="nav-tools" onclick="showPage('tools')">
+        <span class="nav-icon">🛠️</span><span class="nav-label">Tools</span>
+      </button>
+      <button class="nav-btn" id="nav-settings" onclick="showPage('settings')">
+        <span class="nav-icon">⚙️</span><span class="nav-label">Ayarlar</span>
+      </button>
+    </nav>
+
+  </div><!-- /#mainApp -->
+
+  <script>
+    // ════════════════════════════════════════════════════════════
+    //  CONFIG & GLOBALS
+    // ════════════════════════════════════════════════════════════
+    const FIXED_START_DATE = '2026-11-16'; // Hazırlığa başladığı sabit tarix
+
+    const SUBJECTS = [
+      { id: 'aze', name: 'Azərbaycan dili', icon: '🇦🇿', target: 4 },
+      { id: 'math', name: 'Riyaziyyat', icon: '📐', target: 3 },
+      { id: 'eng', name: 'İngilis dili', icon: '🇬🇧', target: 4 },
+      { id: 'phys', name: 'Fizika', icon: '⚡', target: 2 },
+      { id: 'info', name: 'İnformatika', icon: '💻', target: 2 },
+    ];
+
+    // 7-DAY WEEKLY ROUTINE (1 = Bazar ertəsi ... 7 = Bazar)
+    const WEEKLY_ROUTINE = [
+      {
+        day: 1, label: '1-ci gün', short: 'B.e', full: 'Bazar ertəsi',
+        tasks: [
+          { text: 'İngilis dili: 2 essay yaz vaxtla', subj: '🇬🇧 İngilis dili' },
+          { text: 'Azərbaycan dili qaydasını öyrən', subj: '🇦🇿 Azərbaycan dili' },
+          { text: 'Fizika dərsi', subj: '⚡ Fizika', time: '14:30 – 16:30' },
+          { text: 'Azərbaycan dili ev tapşırığını elə', subj: '🇦🇿 Azərbaycan dili' },
+          { text: 'Azərbaycan dili (Online)', subj: '🇦🇿 Azərbaycan dili', time: '19:00 – 20:30' },
+          { text: 'Yazılacaq konspekt varsa yaz (relax)', subj: '📝 Konspekt' }
+        ]
+      },
+      {
+        day: 2, label: '2-ci gün', short: 'Ç.a', full: 'Çərşənbə axşamı',
+        tasks: [
+          { text: 'Riyaziyyat ev tapşırığını elə', subj: '📐 Riyaziyyat' },
+          { text: 'Riyaziyyat dərsi', subj: '📐 Riyaziyyat', time: '16:00 – 18:00' },
+          { text: 'İnformatika ev tapşırığını elə', subj: '💻 İnformatika' }
+        ]
+      },
+      {
+        day: 3, label: '3-cü gün', short: 'Ç', full: 'Çərşənbə',
+        tasks: [
+          { text: 'Azərbaycan dili qaydalarını oxu və öyrən', subj: '🇦🇿 Azərbaycan dili' },
+          { text: 'İngilis dili: 2 essay yaz vaxtla', subj: '🇬🇧 İngilis dili' },
+          { text: 'İnformatika ev tapşırığı qalıbsa elə', subj: '💻 İnformatika' },
+          { text: 'İnformatika dərsi', subj: '💻 İnformatika', time: '14:30 – 16:00' },
+          { text: 'Azərbaycan dili ev tapşırığını elə', subj: '🇦🇿 Azərbaycan dili' },
+          { text: 'Azərbaycan dili (Online)', subj: '🇦🇿 Azərbaycan dili', time: '19:00 – 20:30' }
+        ]
+      },
+      {
+        day: 4, label: '4-cü gün', short: 'C.a', full: 'Cümə axşamı',
+        tasks: [
+          { text: 'Fizika ev tapşırığını elə', subj: '⚡ Fizika' },
+          { text: 'Fizika dərsi', subj: '⚡ Fizika', time: '14:30 – 16:30' },
+          { text: 'Riyaziyyat konspekt varsa yaz', subj: '📝 Konspekt' },
+          { text: 'Riyaziyyat sabahkı qaydaları öyrən', subj: '📐 Riyaziyyat' }
+        ]
+      },
+      {
+        day: 5, label: '5-ci gün', short: 'C', full: 'Cümə',
+        tasks: [
+          { text: 'Riyaziyyat ev tapşırığını yaz', subj: '📐 Riyaziyyat' },
+          { text: 'Riyaziyyat dərsi', subj: '📐 Riyaziyyat', time: '16:00 – 18:00' },
+          { text: 'İnformatika ev tapşırığını elə', subj: '💻 İnformatika' }
+        ]
+      },
+      {
+        day: 6, label: '6-cı gün', short: 'Ş', full: 'Şənbə',
+        tasks: [
+          { text: 'İnformatika dərsi', subj: '💻 İnformatika', time: '09:00 – 10:30' },
+          { text: 'Azərbaycan dili tapşırığını elə', subj: '🇦🇿 Azərbaycan dili' },
+          { text: 'İngilis dili: 2 yeni qaydanı öyrən və 2 saat vaxt ayır', subj: '🇬🇧 İngilis dili', time: '2 saat' },
+          { text: 'Azərbaycan dili (Online)', subj: '🇦🇿 Azərbaycan dili', time: '18:00 – 19:30' },
+          { text: 'Bütün fənləri təkrarla', subj: '🔄 Ümumi Təkrar' },
+          { text: 'Riyaziyyatdan əlində olan vəsaitlərdən əlavə test işlə', subj: '📐 Riyaziyyat' }
+        ]
+      },
+      {
+        day: 7, label: '7-ci gün', short: 'B', full: 'Bazar',
+        tasks: [
+          { text: 'Fizika ev tapşırığını elə', subj: '⚡ Fizika' },
+          { text: 'Azərbaycan dilinə aid sınaqlar işlə (qayda)', subj: '🇦🇿 Azərbaycan dili' },
+          { text: 'İngilis dili: 2 yeni qaydanı öyrən və 2 saat vaxt ayır', subj: '🇬🇧 İngilis dili', time: '2 saat' },
+          { text: 'Yazılacaq konspekt varsa yaz', subj: '📝 Konspekt' }
+        ]
+      }
+    ];
+
+    let FB_CONFIG = null;
+    let GEMINI_KEY = '';
+    let db = null;
+    let fbAuth = null;
+    let currentUser = null;
+    let unsubFS = null;
+    let retroEditDate = null; // current date being retro-edited
+
+    // ════════════════════════════════════════════════════════════
+    //  DATE HELPERS
+    // ════════════════════════════════════════════════════════════
+    function toDateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseDateStr(str) {
+      if (!str) return new Date();
+      const parts = str.split('-');
+      return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    }
+
+    function today() { return toDateStr(new Date()); }
+
+    function fmtDate(dStr) {
+      const months = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sep', 'Okt', 'Noy', 'Dek'];
+      const dt = parseDateStr(dStr);
+      return `${dt.getDate()} ${months[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    function getWeekInfo(d = new Date()) {
+      const dt = new Date(d);
+      const day = dt.getDay();
+      const diffToMonday = (day === 0 ? -6 : 1) - day;
+      const monday = new Date(dt); monday.setDate(dt.getDate() + diffToMonday); monday.setHours(0, 0, 0, 0);
+      const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6); sunday.setHours(23, 59, 59, 999);
+      const monStr = toDateStr(monday); const sunStr = toDateStr(sunday);
+      const key = `${monStr}_${sunStr}`;
+      const months = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sep', 'Okt', 'Noy', 'Dek'];
+      const label = `${monday.getDate()} ${months[monday.getMonth()]} – ${sunday.getDate()} ${months[sunday.getMonth()]}`;
+      return { key, monStr, sunStr, label, monday, sunday };
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  STATE
+    // ════════════════════════════════════════════════════════════
+    function loadState() { try { return JSON.parse(localStorage.getItem('dimTracker')) || {}; } catch (e) { return {}; } }
+    function saveState(s) { localStorage.setItem('dimTracker', JSON.stringify(s)); }
+    let state = loadState();
+
+    function ensureDefaults() {
+      state.appStartDate = FIXED_START_DATE;
+      if (!state.examDate) {
+        const d = parseDateStr(FIXED_START_DATE); d.setDate(d.getDate() + 110);
+        state.examDate = toDateStr(d);
+      }
+      if (!state.records) state.records = {};
+      if (state.streak === undefined) state.streak = 0;
+      if (!state.notifEnabled) state.notifEnabled = false;
+      if (!state.reminderStartTime) state.reminderStartTime = state.reminderTime || '09:00';
+      if (!state.reminderEndTime) state.reminderEndTime = '12:00';
+      if (!state.reminderTime) state.reminderTime = state.reminderStartTime;
+      if (!state.weeklySubjects) state.weeklySubjects = {};
+      if (!state.dailyRoutine) state.dailyRoutine = {};
+      if (!state.subjectTargets) state.subjectTargets = { aze: 4, math: 3, eng: 4, phys: 2, info: 2 };
+      delete state.fcmToken;
+      delete state.vapidKey;
+      delete state.lastTokenUpdate;
+      saveState(state);
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  DAYS CALCULATIONS
+    // ════════════════════════════════════════════════════════════
+    function getTotalTargetDays() {
+      const start = parseDateStr(FIXED_START_DATE);
+      const exam = parseDateStr(state.examDate || FIXED_START_DATE);
+      const diffDays = Math.round((exam.getTime() - start.getTime()) / 86400000);
+      return Math.max(1, diffDays);
+    }
+
+    function getDaysLeft() {
+      const td = parseDateStr(today());
+      const exam = parseDateStr(state.examDate);
+      return Math.max(0, Math.ceil((exam.getTime() - td.getTime()) / 86400000));
+    }
+
+    function getDoneStudyDays() {
+      if (!state.records) return 0;
+      return Object.values(state.records).filter(r => r && r.ans === 'yes').length;
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  STREAK CALCULATION (Oxunmuş günlər = streak sayı!)
+    // ════════════════════════════════════════════════════════════
+    function calcStreak() {
+      if (!state.records) return 0;
+      // İstifadəçinin qoyduğu qayda: "oxunmus gunler = streak sayi"
+      // Gün itirilsə belə, streak heç vaxt sıfırlanmır və itmir!
+      return Object.values(state.records).filter(r => r && r.ans === 'yes').length;
+    }
+
+    function isCurrentTimeInReminderRange() {
+      const now = new Date();
+      const cur = now.getHours() * 60 + now.getMinutes();
+      const [sH, sM] = (state.reminderStartTime || '09:00').split(':').map(Number);
+      const [eH, eM] = (state.reminderEndTime || '12:00').split(':').map(Number);
+      const start = (sH || 0) * 60 + (sM || 0);
+      let end = (eH || 0) * 60 + (eM || 0);
+      if (end === 0 && start > 0) {
+        end = 1440; // 00:00 gecə yarısı (günün sonu) olaraq qəbul edilir
+      }
+      if (start <= end) {
+        return cur >= start && cur <= end;
+      } else {
+        return cur >= start || cur <= end;
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  WEEKLY SUBJECTS ENGINE
+    // ════════════════════════════════════════════════════════════
+    function getCurrentWeekData() {
+      const { key } = getWeekInfo();
+      if (!state.weeklySubjects) state.weeklySubjects = {};
+      if (!state.weeklySubjects[key]) {
+        state.weeklySubjects[key] = { aze: 0, math: 0, eng: 0, phys: 0, info: 0 };
+      }
+      return { key, data: state.weeklySubjects[key] };
+    }
+
+    let subjectTargetEditMode = false;
+
+    function getSubjectTarget(subjId) {
+      if (state.subjectTargets && typeof state.subjectTargets[subjId] === 'number') {
+        return state.subjectTargets[subjId];
+      }
+      const sObj = SUBJECTS.find(s => s.id === subjId);
+      return sObj ? sObj.target : 2;
+    }
+
+    function toggleSubjectTargetEdit() {
+      subjectTargetEditMode = !subjectTargetEditMode;
+      const btn = document.getElementById('subjEditTargetBtn');
+      if (btn) {
+        btn.classList.toggle('active-edit', subjectTargetEditMode);
+        btn.textContent = subjectTargetEditMode ? '✅ Bitir' : '⚙️ Hədəflər';
+      }
+      renderWeeklySubjects();
+    }
+
+    async function changeSubjectTarget(subjId, delta) {
+      if (!state.subjectTargets) state.subjectTargets = {};
+      const curr = getSubjectTarget(subjId);
+      const next = Math.max(1, Math.min(14, curr + delta));
+      state.subjectTargets[subjId] = next;
+      await saveAndSync();
+      renderWeeklySubjects();
+    }
+
+    async function changeSubjectCount(subjId, delta) {
+      const { key, data } = getCurrentWeekData();
+      const curr = data[subjId] || 0;
+      const next = Math.max(0, curr + delta);
+      data[subjId] = next;
+      const sObj = SUBJECTS.find(s => s.id === subjId);
+      const target = getSubjectTarget(subjId);
+      if (delta > 0 && sObj && next === target) {
+        showToast(`🎯 ${sObj.name} həftəlik hədəfi tamamlandı!`, '#2ecc71');
+        spawnConfetti();
+      }
+      await saveAndSync();
+      renderWeeklySubjects();
+    }
+
+    function renderWeeklySubjects() {
+      const { label } = getWeekInfo();
+      const { data } = getCurrentWeekData();
+      document.getElementById('subjectsWeekLabel').textContent = label;
+      let totalDoneSessions = 0;
+      const targetTotal = SUBJECTS.reduce((sum, s) => sum + getSubjectTarget(s.id), 0);
+
+      const summaryEl = document.getElementById('subjTargetsSummary');
+      if (summaryEl) {
+        summaryEl.textContent = subjectTargetEditMode
+          ? '🔧 Hədəf dəyişmə modu aktivdir'
+          : 'Hədəf: ' + SUBJECTS.map(s => `${s.name.split(' ')[0]} ${getSubjectTarget(s.id)}`).join(' · ');
+      }
+
+      const listEl = document.getElementById('subjList');
+      listEl.innerHTML = SUBJECTS.map(s => {
+        const count = data[s.id] || 0;
+        const target = getSubjectTarget(s.id);
+        const isCompleted = count >= target;
+        totalDoneSessions += Math.min(target, count);
+        const pillText = isCompleted ? `${count}/${target} ✅ Tamamlandı` : `${count}/${target} dəfə`;
+        const pillClass = isCompleted ? 'subj-target-pill done' : 'subj-target-pill';
+        const countClass = isCompleted ? 'subj-count done' : 'subj-count';
+
+        const rightControls = subjectTargetEditMode
+          ? `<div class="subj-right">
+               <span style="font-size:0.75rem;color:#ff9f43;font-weight:800;margin-right:4px">Hədəf:</span>
+               <button class="subj-btn" onclick="changeSubjectTarget('${s.id}', -1)" title="Hədəfi azalt">−</button>
+               <span class="subj-count" style="color:#ff9f43">${target}</span>
+               <button class="subj-btn plus" onclick="changeSubjectTarget('${s.id}', 1)" title="Hədəfi artır">+</button>
+             </div>`
+          : `<div class="subj-right">
+               <button class="subj-btn" onclick="changeSubjectCount('${s.id}', -1)" title="Azalt">−</button>
+               <span class="${countClass}">${count}</span>
+               <button class="subj-btn plus" onclick="changeSubjectCount('${s.id}', 1)" title="Artır">+</button>
+             </div>`;
+
+        return `
+      <div class="subj-item ${isCompleted ? 'completed' : ''}">
+        <div class="subj-left">
+          <span class="subj-icon">${s.icon}</span>
+          <div>
+            <div class="subj-name">${s.name}</div>
+            <div class="${pillClass}">${pillText}</div>
+          </div>
+        </div>
+        ${rightControls}
+      </div>`;
+      }).join('');
+      const pct = targetTotal > 0 ? Math.min(100, Math.round((totalDoneSessions / targetTotal) * 100)) : 0;
+      document.getElementById('subjOverallLabel').textContent = `${totalDoneSessions}/${targetTotal} seans (${pct}%)`;
+      document.getElementById('subjOverallFill').style.width = pct + '%';
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  7-DAY WEEKLY ROUTINE ENGINE
+    // ════════════════════════════════════════════════════════════
+    function getTodayWeekdayNum() {
+      const d = new Date().getDay();
+      return d === 0 ? 7 : d; // 1 = Monday ... 7 = Sunday
+    }
+    let selectedRoutineDay = getTodayWeekdayNum();
+    let routineEditMode = false;
+
+    function getRoutineDays() {
+      if (Array.isArray(state.customRoutine) && state.customRoutine.length === 7) {
+        return state.customRoutine;
+      }
+      return WEEKLY_ROUTINE;
+    }
+
+    function ensureCustomRoutineClone() {
+      if (!Array.isArray(state.customRoutine) || state.customRoutine.length !== 7) {
+        state.customRoutine = JSON.parse(JSON.stringify(WEEKLY_ROUTINE));
+      }
+      return state.customRoutine;
+    }
+
+    function toggleRoutineEdit() {
+      routineEditMode = !routineEditMode;
+      const btn = document.getElementById('routineEditBtn');
+      if (btn) {
+        btn.classList.toggle('active-edit', routineEditMode);
+        btn.textContent = routineEditMode ? '✅ Bitir' : '✏️ Redaktə';
+      }
+      renderDailyRoutine();
+    }
+
+    async function addRoutineTask() {
+      const txtEl = document.getElementById('newRoutineText');
+      const subjEl = document.getElementById('newRoutineSubj');
+      const timeEl = document.getElementById('newRoutineTime');
+      const text = (txtEl?.value || '').trim();
+      if (!text) { showToast('⚠️ Tapşırıq mətni yazın', '#e67e22'); return; }
+      const subj = subjEl?.value || '📚 Dərs';
+      const time = (timeEl?.value || '').trim();
+
+      const routine = ensureCustomRoutineClone();
+      const dayObj = routine.find(r => r.day === selectedRoutineDay);
+      if (dayObj) {
+        const item = { text, subj };
+        if (time) item.time = time;
+        dayObj.tasks.push(item);
+      }
+      await saveAndSync();
+      showToast('✅ Tapşırıq əlavə edildi', '#2ecc71');
+      renderDailyRoutine();
+    }
+
+    async function editRoutineTask(dayNum, taskIdx) {
+      const routine = ensureCustomRoutineClone();
+      const dayObj = routine.find(r => r.day === dayNum);
+      if (!dayObj || !dayObj.tasks[taskIdx]) return;
+      const t = dayObj.tasks[taskIdx];
+
+      const newText = prompt('Tapşırıq mətni:', t.text);
+      if (newText === null || !newText.trim()) return;
+      const newSubj = prompt('Fənn / Kateqoriya:', t.subj || '📚 Dərs');
+      if (newSubj === null) return;
+      const newTime = prompt('Saat (istəyə bağlı, boş qala bilər):', t.time || '');
+      if (newTime === null) return;
+
+      t.text = newText.trim();
+      t.subj = newSubj.trim() || '📚 Dərs';
+      if (newTime.trim()) t.time = newTime.trim();
+      else delete t.time;
+
+      await saveAndSync();
+      showToast('✏️ Tapşırıq yeniləndi', '#7c3aed');
+      renderDailyRoutine();
+    }
+
+    async function deleteRoutineTask(dayNum, taskIdx) {
+      const routine = ensureCustomRoutineClone();
+      const dayObj = routine.find(r => r.day === dayNum);
+      if (!dayObj || !dayObj.tasks[taskIdx]) return;
+      dayObj.tasks.splice(taskIdx, 1);
+
+      // Re-index checked items for this week/day
+      const { data } = getCurrentWeekRoutineData();
+      if (Array.isArray(data[dayNum])) {
+        data[dayNum] = data[dayNum]
+          .filter(i => i !== taskIdx)
+          .map(i => (i > taskIdx ? i - 1 : i));
+      }
+
+      await saveAndSync();
+      showToast('🗑️ Tapşırıq silindi', '#e74c3c');
+      renderDailyRoutine();
+    }
+
+    async function resetRoutineDefaults() {
+      if (!confirm('Bütün həftəlik cədvəli ilkin vəziyyətinə qaytarmaq istəyirsiniz?')) return;
+      delete state.customRoutine;
+      await saveAndSync();
+      showToast('↺ İlkin cədvəl bərpa edildi', '#2ecc71');
+      renderDailyRoutine();
+    }
+
+    function getCurrentWeekRoutineData() {
+      const { key } = getWeekInfo();
+      if (!state.dailyRoutine) state.dailyRoutine = {};
+      if (!state.dailyRoutine[key]) state.dailyRoutine[key] = {};
+      return { key, data: state.dailyRoutine[key] };
+    }
+
+    function selectRoutineDay(dayNum) {
+      selectedRoutineDay = dayNum;
+      renderDailyRoutine();
+    }
+
+    async function toggleRoutineTask(dayNum, taskIdx) {
+      if (routineEditMode) return;
+      const { data } = getCurrentWeekRoutineData();
+      if (!data[dayNum]) data[dayNum] = [];
+      const arr = data[dayNum];
+      const pos = arr.indexOf(taskIdx);
+      if (pos >= 0) arr.splice(pos, 1);
+      else arr.push(taskIdx);
+
+      const dayObj = getRoutineDays().find(r => r.day === dayNum);
+      if (pos < 0 && dayObj && arr.length === dayObj.tasks.length) {
+        showToast(`🔥 ${dayObj.label} tapşırıqları tam bitdi!`, '#2ecc71');
+        spawnConfetti();
+      }
+      await saveAndSync();
+      renderDailyRoutine();
+    }
+
+    function renderDailyRoutine() {
+      const tabsEl = document.getElementById('routineDaysTabs');
+      const listEl = document.getElementById('routineTasksList');
+      const editPanel = document.getElementById('routineEditPanel');
+      if (!tabsEl || !listEl) return;
+
+      const todayNum = getTodayWeekdayNum();
+      const { data } = getCurrentWeekRoutineData();
+      const daysList = getRoutineDays();
+
+      tabsEl.innerHTML = daysList.map(r => {
+        const doneArr = data[r.day] || [];
+        const total = r.tasks.length;
+        const done = doneArr.length;
+        const isToday = r.day === todayNum;
+        const isActive = r.day === selectedRoutineDay;
+        const allDone = done >= total && total > 0;
+        const cls = ['r-day-tab', isToday ? 'is-today' : '', isActive ? 'active' : '', allDone ? 'day-done' : ''].filter(Boolean).join(' ');
+        return `
+          <button class="${cls}" onclick="selectRoutineDay(${r.day})">
+            <span class="r-num">${r.label}</span>
+            <span class="r-short">${r.short}</span>
+            <span class="r-cnt">${allDone ? '✅ ' + done + '/' + total : done + '/' + total}</span>
+          </button>`;
+      }).join('');
+
+      const activeDay = daysList.find(r => r.day === selectedRoutineDay) || daysList[0];
+      const doneArr = data[activeDay.day] || [];
+      const isToday = activeDay.day === todayNum;
+
+      document.getElementById('routineDayTitle').textContent = `${activeDay.label} — ${activeDay.full}`;
+      document.getElementById('routineTodayTag').style.display = isToday ? 'inline-block' : 'none';
+
+      const pill = document.getElementById('routineProgressPill');
+      const allDone = activeDay.tasks.length > 0 && doneArr.length >= activeDay.tasks.length;
+      pill.textContent = allDone ? `✅ ${doneArr.length}/${activeDay.tasks.length} tamamlandı` : `${doneArr.length}/${activeDay.tasks.length} tapşırıq`;
+      pill.className = 'routine-progress-pill' + (allDone ? ' all-done' : '');
+
+      if (activeDay.tasks.length === 0) {
+        listEl.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;padding:12px 0">Bu gün üçün tapşırıq yoxdur.</div>';
+      } else {
+        listEl.innerHTML = activeDay.tasks.map((t, idx) => {
+          const isDone = doneArr.includes(idx);
+          const editBtns = routineEditMode
+            ? `<div class="routine-edit-actions">
+                 <button class="r-act-btn" onclick="event.stopPropagation();editRoutineTask(${activeDay.day}, ${idx})" title="Dəyiş">✏️</button>
+                 <button class="r-act-btn del" onclick="event.stopPropagation();deleteRoutineTask(${activeDay.day}, ${idx})" title="Sil">🗑️</button>
+               </div>`
+            : '';
+          return `
+            <div class="routine-task ${isDone ? 'done' : ''}" onclick="toggleRoutineTask(${activeDay.day}, ${idx})">
+              <div class="routine-check">✓</div>
+              <div class="routine-task-body">
+                <div class="routine-task-text">${t.text}</div>
+                <div class="routine-task-meta">
+                  <span class="routine-subj-tag">${t.subj}</span>
+                  ${t.time ? `<span class="routine-time-badge">🕒 ${t.time}</span>` : ''}
+                </div>
+              </div>
+              ${editBtns}
+            </div>`;
+        }).join('');
+      }
+
+      if (editPanel) {
+        if (routineEditMode) {
+          editPanel.style.display = 'block';
+          editPanel.innerHTML = `
+            <div class="routine-add-box">
+              <input type="text" class="routine-add-input" id="newRoutineText" placeholder="${activeDay.label} üçün yeni tapşırıq..." />
+              <select class="routine-add-select" id="newRoutineSubj">
+                <option value="🇬🇧 İngilis dili">🇬🇧 İngilis dili</option>
+                <option value="🇦🇿 Azərbaycan dili">🇦🇿 Azərbaycan dili</option>
+                <option value="📐 Riyaziyyat">📐 Riyaziyyat</option>
+                <option value="⚡ Fizika">⚡ Fizika</option>
+                <option value="💻 İnformatika">💻 İnformatika</option>
+                <option value="📝 Konspekt">📝 Konspekt</option>
+                <option value="🔄 Ümumi Təkrar">🔄 Ümumi Təkrar</option>
+              </select>
+              <input type="text" class="routine-add-time" id="newRoutineTime" placeholder="Saat (14:30-16:00)" />
+              <button class="btn btn-primary" style="padding:9px 18px;font-size:0.86rem" onclick="addRoutineTask()">➕ Əlavə et</button>
+              <button class="btn btn-secondary" style="padding:9px 14px;font-size:0.82rem" onclick="resetRoutineDefaults()" title="İlkin cədvələ qaytar">↺ Sıfırla</button>
+            </div>`;
+        } else {
+          editPanel.style.display = 'none';
+          editPanel.innerHTML = '';
+        }
+      }
+    }
+
+    function openWeeklyHistModal() {
+      renderWeeklyHistoryList();
+      document.getElementById('weeklyHistModal').classList.remove('hidden');
+    }
+    function closeWeeklyHistModal() { document.getElementById('weeklyHistModal').classList.add('hidden'); }
+
+    function renderWeeklyHistoryList() {
+      const listEl = document.getElementById('weeklyHistList');
+      if (!state.weeklySubjects || Object.keys(state.weeklySubjects).length === 0) {
+        listEl.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:12px 0;text-align:center">Hələ heç bir həftəlik qeyd yoxdur.</div>';
+        return;
+      }
+      const sortedKeys = Object.keys(state.weeklySubjects).sort().reverse();
+      const currentWeekKey = getWeekInfo().key;
+      listEl.innerHTML = sortedKeys.map(key => {
+        const parts = key.split('_');
+        const mon = parseDateStr(parts[0]); const sun = parseDateStr(parts[1]);
+        const months = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sep', 'Okt', 'Noy', 'Dek'];
+        const weekLabel = `${mon.getDate()} ${months[mon.getMonth()]} – ${sun.getDate()} ${months[sun.getMonth()]}`;
+        const isCurrent = key === currentWeekKey;
+        const wData = state.weeklySubjects[key] || {};
+        let completedCount = 0;
+        const subjectsSummary = SUBJECTS.map(s => {
+          const c = wData[s.id] || 0;
+          const target = getSubjectTarget(s.id);
+          if (c >= target) completedCount++;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:0.8rem"><span>${s.icon} ${s.name}</span><span style="font-weight:800;color:${c >= target ? 'var(--green)' : 'var(--text-muted)'}">${c} / ${target} ${c >= target ? '✅' : ''}</span></div>`;
+        }).join('');
+        return `<div style="background:rgba(255,255,255,0.04);border:1px solid ${isCurrent ? 'rgba(124,58,237,0.4)' : 'rgba(255,255,255,0.07)'};border-radius:16px;padding:14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:0.9rem;font-weight:800">${weekLabel} ${isCurrent ? '<span style="font-size:0.68rem;background:var(--accent);color:#fff;padding:2px 6px;border-radius:6px;margin-left:4px">Cari</span>' : ''}</span>
+          <span style="font-size:0.75rem;font-weight:800;color:${completedCount === 5 ? 'var(--gold)' : 'var(--accent-light)'}">${completedCount}/5 fənn tamamlandı ${completedCount === 5 ? '🏆' : ''}</span>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:6px">${subjectsSummary}</div>
+      </div>`;
+      }).join('');
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  FIREBASE INIT
+    // ════════════════════════════════════════════════════════════
+    function loadConfig() {
+      try { FB_CONFIG = JSON.parse(localStorage.getItem('dimFirebaseConfig')); } catch (e) { }
+      GEMINI_KEY = localStorage.getItem('dimGeminiKey') || '';
+    }
+
+    function initFirebase() {
+      if (!FB_CONFIG) return false;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+        db = firebase.firestore();
+        fbAuth = firebase.auth();
+        return true;
+      } catch (e) { console.error('Firebase init:', e); return false; }
+    }
+
+    async function setupFirebase() {
+      const raw = document.getElementById('fbConfigInput').value.trim();
+      const gemKey = document.getElementById('geminiKeyInput').value.trim();
+      const errEl = document.getElementById('setupError');
+      errEl.style.display = 'none';
+      try {
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error('Config tapılmadı. Düzgün JSON yapışdır.');
+        const cfg = JSON.parse(match[0]);
+        if (!cfg.apiKey || !cfg.projectId) throw new Error('Config natamamdır. apiKey və projectId olmalıdır.');
+        localStorage.setItem('dimFirebaseConfig', JSON.stringify(cfg));
+        if (gemKey) localStorage.setItem('dimGeminiKey', gemKey);
+        FB_CONFIG = cfg; GEMINI_KEY = gemKey;
+        if (initFirebase()) { hide('setupScreen'); show('authScreen'); setupAuthListener(); }
+        else { throw new Error('Firebase qoşulmadı. Config-i yoxla.'); }
+      } catch (e) { errEl.textContent = '❌ ' + e.message; errEl.style.display = 'block'; }
+    }
+
+    function skipFirebase() {
+      localStorage.setItem('dimSkipFirebase', '1');
+      hide('setupScreen'); hide('authScreen');
+      showMainApp(null);
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  AUTH
+    // ════════════════════════════════════════════════════════════
+    function setupAuthListener() {
+      fbAuth.onAuthStateChanged(async (user) => {
+        if (user) {
+          currentUser = user;
+          hide('authScreen');
+          await mergeAndLoadFirestore();
+          setupFirestoreListener();
+          showMainApp(user);
+        } else {
+          currentUser = null;
+          hide('mainApp');
+          show('authScreen');
+        }
+      });
+    }
+
+    async function signInWithGoogle() {
+      document.getElementById('authError').textContent = '';
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+      } catch (e) { document.getElementById('authError').textContent = 'Xəta: ' + e.message; }
+    }
+
+    async function signOut() {
+      if (!fbAuth) return;
+      if (unsubFS) { unsubFS(); unsubFS = null; }
+      await fbAuth.signOut();
+      currentUser = null;
+      updateSyncBadge('local');
+      renderAll();
+    }
+
+    function showMainApp(user) {
+      show('mainApp');
+      if (user) {
+        const pill = document.getElementById('userPill');
+        pill.style.display = 'flex';
+        document.getElementById('userName').textContent = user.displayName || user.email;
+        const avatar = document.getElementById('userAvatar');
+        if (user.photoURL) {
+          avatar.style.display = '';
+          avatar.src = user.photoURL;
+        } else {
+          avatar.style.display = 'none';
+        }
+        updateSyncBadge('synced');
+      } else {
+        updateSyncBadge('local');
+      }
+      renderAll();
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  FIRESTORE SYNC
+    // ════════════════════════════════════════════════════════════
+    function docRef() { return db.collection('users').doc(currentUser.uid).collection('dim').doc('data'); }
+
+    async function mergeAndLoadFirestore() {
+      if (!currentUser || !db) return;
+      try {
+        const snap = await docRef().get();
+        if (snap.exists) {
+          const remote = snap.data();
+          const mergedRecs = Object.assign({}, state.records || {}, remote.records || {});
+          const mergedWeekly = Object.assign({}, state.weeklySubjects || {}, remote.weeklySubjects || {});
+          const mergedRoutine = Object.assign({}, state.dailyRoutine || {}, remote.dailyRoutine || {});
+          const mergedTargets = Object.assign({}, state.subjectTargets || {}, remote.subjectTargets || {});
+          state = Object.assign({}, state, remote, {
+            records: mergedRecs,
+            weeklySubjects: mergedWeekly,
+            dailyRoutine: mergedRoutine,
+            subjectTargets: mergedTargets,
+            customRoutine: remote.customRoutine || state.customRoutine,
+            appStartDate: FIXED_START_DATE
+          });
+          ensureDefaults();
+          saveState(state);
+        } else { await saveToFirestore(); }
+      } catch (e) { console.error('Firestore load:', e); }
+    }
+
+    async function saveToFirestore() {
+      if (!currentUser || !db) return;
+      try {
+        updateSyncBadge('pending');
+        const stateToSave = Object.assign({}, state);
+        delete stateToSave.fcmToken;
+        delete stateToSave.vapidKey;
+        delete stateToSave.lastTokenUpdate;
+        await docRef().set(stateToSave);
+        updateSyncBadge('synced');
+      } catch (e) { console.error('Firestore save:', e); updateSyncBadge('err'); }
+    }
+
+    function setupFirestoreListener() {
+      if (unsubFS) unsubFS();
+      unsubFS = docRef().onSnapshot((snap) => {
+        if (snap.exists && !snap.metadata.hasPendingWrites) {
+          const remote = snap.data();
+          state = Object.assign({}, state, remote, {
+            records: remote.records || {},
+            weeklySubjects: remote.weeklySubjects || {},
+            dailyRoutine: remote.dailyRoutine || {},
+            subjectTargets: remote.subjectTargets || state.subjectTargets,
+            appStartDate: FIXED_START_DATE
+          });
+          if (!remote.customRoutine) delete state.customRoutine;
+          ensureDefaults();
+          saveState(state);
+          renderAll();
+        }
+      }, (err) => console.warn('Listener err:', err));
+    }
+
+    async function saveAndSync() {
+      saveState(state);
+      if (currentUser && db) await saveToFirestore();
+    }
+
+    function updateSyncBadge(status) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      if (!dot) return;
+      const map = { synced: ['ok', '☁️ Sync'], pending: ['pending', '⏳ Sinx...'], local: ['local', '💾 Lokal'], err: ['err', '❌ Xəta'] };
+      const [cls, label] = map[status] || map.local;
+      dot.className = 'sync-dot ' + cls;
+      txt.textContent = label;
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  GEMINI AI ADVICE
+    // ════════════════════════════════════════════════════════════
+    async function getAIAdvice(reason) {
+      const key = GEMINI_KEY || localStorage.getItem('dimGeminiKey') || '';
+      if (!key) return null;
+      const streak = calcStreak();
+      const dLeft = getDaysLeft();
+      const recs = Object.values(state.records);
+      const yesAll = recs.filter(r => r.ans === 'yes').length;
+      const last7 = Object.entries(state.records)
+        .filter(([d]) => (Date.now() - parseDateStr(d).getTime()) < 7 * 24 * 3600 * 1000)
+        .filter(([, v]) => v.ans === 'yes').length;
+
+      const prompt = `Sən DIM (Dövlət İmtahan Mərkəzi) imtahanına hazırlaşan Azərbaycanlı bir tələbənin AI köməkçisisən. Çox mehriban, anlayışlı, amma praktiki ol.
+
+Tələbənin bu günkü vəziyyəti:
+- Bu gün dərs oxumadı. Səbəbi: "${reason || 'Səbəb qeyd edilmədi'}"
+- Cari streak: ${streak} gün
+- Son 7 gündə oxuduğu gün: ${last7}/7
+- Cəmi oxuma günü: ${yesAll}
+- İmtahana qalan gün: ${dLeft}
+
+Zəhmət olmasa:
+1. Bir cümlə empati göstər (amma dramatik etmə)
+2. Bu konkret səbəb üçün 2-3 praktiki məsləhət ver (bullet point)
+3. Sabah üçün 1 güclü motivasiya cümləsi
+
+Azərbaycan dilində yaz. Qısa, səmimi, güclü. 50-100 söz.`;
+
+      try {
+        const cleanKey = key.trim();
+        const res = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanKey },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.85 } })
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) { console.error('Gemini API Xətası:', res.status, data.error?.message || data); return null; }
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      } catch (e) { console.error('Gemini Şəbəkə/CORS Xətası:', e.message || e); return null; }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  TIPS ENGINE
+    // ════════════════════════════════════════════════════════════
+    const genericTips = [
+      "🧠 Hər dərs seansını Pomodoro texnikası ilə planla: 25 dəq oxu, 5 dəq istirahət et.",
+      "📖 Oxuduqlarını 'active recall' ilə yoxla — yalnız oxuma, özünü test et!",
+      "🎯 Bu gün 1 mövzuya tam yiyələn. Hər şeyi bir anda öyrənmək olmaz.",
+      "💪 Dünən oxumadınsa, bu gün ikiqat diqqətlə çalış. Əzm qırılmaz!",
+      "🌙 Gecə yarısına qədər oxuma — yuxu beyin üçün ən güclü möhkəmləndiricidir.",
+      "✍️ Oxuduqlarını qısa qeydlər şəklində yaz. Yazaraq öyrənmə 40% daha effektivdir.",
+      "🔁 Spaced repetition: köhnə mövzuları ara-sıra təkrar et, yeni mövzularla birlikdə.",
+      "📵 Dərs zamanı telefonu başqa otağa qoy — diqqətin artır.",
+      "🏆 Hər 7 günlük streaki bir mükafatla qeyd et. Özünü motivasiya et!",
+      "⏰ Hər gün eyni saatda oxumağa başla — beyin rutinə alışanda daha effektiv çalışır.",
+      "🌊 Stress hiss edirsənsə, 4-7-8 nəfəs: 4 saniyə al, 7 tut, 8-də burax.",
+      "📊 Zəif olduğun fənləri müəyyən et, həftəlik fənn planında onlara daha çox vaxt ayır.",
+      "💡 DIM-ə hazırlaşarkən keçmiş il suallarını mütləq çöz — format çox vacibdir!",
+      "🎵 İnstrumental musiqlə oxu — sözlü mahnılar diqqəti dağıdır.",
+      "📋 Hər gecə sabah üçün 3 əsas hədəf yaz. Fokus artır.",
+    ];
+
+    const reasonTips = {
+      "yorğun": "😴 Yorğunluq siqnal verir. Sabah saat 9:00-da yalnız 20 dəq oxumaqla başla — beyin istiləşər, sonra davam edərsən.",
+      "iş": "💼 İş/məşğulluq varsa, səhər 6-7 arası 30 dəq ayır. Gün boyundan çox daha effektivdir.",
+      "həvəs": "🔋 Motivasiya aşağıdır? DIM-dəki hədəf balını kağıza yaz, stoluna qoy. Hər gün bax!",
+      "unudum": "⏰ Unutmamaq üçün telefonda hər gün saat 9:00-da xatırlatma qur. Mən xatırlatmağa çalışıram!",
+      "narahat": "🧘 Əvvəl 5 dəq meditasiya et, sonra oxu. Beyin sakitləşər, məlumat daha yaxşı girər.",
+      "vaxt": "⏱ Vaxt yoxdursa da, günün ən azından 15 dəqiqəsini tapmalısan. Bu kifayətdir başlamaq üçün.",
+      "xəstə": "🤒 Sağlamlıq birinci! Tam istirahət et. Sağaldıqdan sonra ikiqat güclə davam et!",
+      "yuxu": "💤 Yuxu ən güclü öyrənmə vasitəsidir. Günün ən azı 7 saat yat, sonra oxu.",
+    };
+
+    function getTip() {
+      const recent = Object.entries(state.records)
+        .filter(([d]) => (Date.now() - parseDateStr(d).getTime()) < 7 * 24 * 3600 * 1000)
+        .filter(([, v]) => v.ans === 'no' && v.reason)
+        .map(([, v]) => v.reason.toLowerCase());
+      for (const [kw, tip] of Object.entries(reasonTips)) {
+        if (recent.some(r => r.includes(kw))) return tip;
+      }
+      const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+      return genericTips[doy % genericTips.length];
+    }
+
+    function getTipFromReason(reason) {
+      if (!reason) return genericTips[Math.floor(Math.random() * genericTips.length)];
+      const rl = reason.toLowerCase();
+      for (const [kw, tip] of Object.entries(reasonTips)) {
+        if (rl.includes(kw)) return tip;
+      }
+      return genericTips[Math.floor(Math.random() * genericTips.length)];
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  BADGES
+    // ════════════════════════════════════════════════════════════
+    const BADGES = [
+      { days: 3, icon: '🌱', label: '3 Gün', color: '#2ecc71' },
+      { days: 7, icon: '⚡', label: '1 Həftə', color: '#f39c12' },
+      { days: 14, icon: '🌟', label: '2 Həftə', color: '#e67e22' },
+      { days: 30, icon: '🏆', label: '1 Ay', color: '#e74c3c' },
+      { days: 50, icon: '💎', label: '50 Gün', color: '#9b59b6' },
+      { days: 75, icon: '🚀', label: '75 Gün', color: '#3498db' },
+      { days: 100, icon: '👑', label: '100 Gün', color: '#ffd700' },
+    ];
+
+    function renderBadges(streak) {
+      document.getElementById('badgesRow').innerHTML = BADGES.map(b => {
+        const u = streak >= b.days;
+        return `<div class="badge ${u ? 'unlocked' : ''}" style="${u ? `border-color:${b.color};color:${b.color};background:${b.color}18` : ''}" title="${b.label}">${b.icon} ${b.label}</div>`;
+      }).join('');
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  RENDER ALL
+    // ════════════════════════════════════════════════════════════
+    function renderAll() {
+      renderHome();
+      if (document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
+      if (document.getElementById('page-settings').classList.contains('active')) renderSettings();
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  RENDER: HOME
+    // ════════════════════════════════════════════════════════════
+    function renderHome() {
+      ensureDefaults();
+
+      // 1. Qalan günlər
+      const dLeft = getDaysLeft();
+      document.getElementById('daysLeft').innerHTML = `${dLeft} <span>gün</span>`;
+
+      // 2. Progress
+      const totalDays = getTotalTargetDays();
+      const doneDays = getDoneStudyDays();
+      const pct = Math.min(100, Math.round((doneDays / totalDays) * 100));
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressPct').textContent = pct + '%';
+      document.getElementById('progressDone').textContent = `${doneDays}/${totalDays} gün`;
+
+      // 3. Streak
+      const streak = calcStreak();
+      state.streak = streak;
+      document.getElementById('streakNum').textContent = streak;
+      const statStreakEl = document.getElementById('statStreak');
+      if (statStreakEl) statStreakEl.textContent = streak;
+
+      const flame = document.getElementById('flameEmoji');
+      if (streak === 0) {
+        flame.style.filter = 'grayscale(80%)';
+      } else if (streak < 7) {
+        flame.style.filter = 'drop-shadow(0 0 20px var(--fire-glow)) drop-shadow(0 0 8px rgba(255,100,0,.8))';
+      } else if (streak < 30) {
+        flame.style.filter = 'drop-shadow(0 0 32px var(--fire-glow)) drop-shadow(0 0 12px rgba(255,165,0,.8))';
+      } else {
+        flame.style.filter = 'drop-shadow(0 0 48px var(--fire-glow)) drop-shadow(0 0 24px rgba(255,165,0,1)) brightness(1.2)';
+      }
+
+      document.getElementById('streakSub').textContent =
+        streak === 0 ? 'Bugün ilk addımı at! 💪' :
+        streak === 1 ? '1 gün! Əla başlanğıc, alov yandı! 🔥' :
+        streak < 3 ? `${streak} gün! Davam et!` :
+        streak < 7 ? `${streak} gün! İsti gedir! 🔥` :
+        streak < 14 ? `${streak} gün! Əla alışqanlıq! ⚡` :
+        streak < 30 ? `${streak} gün! Ustasın! 🏆` :
+        `${streak} gün! Əfsanəvi! 👑`;
+
+      renderBadges(streak);
+
+      // 4. Statistika
+      const recs = Object.values(state.records);
+      const yesC = recs.filter(r => r.ans === 'yes').length;
+      const totalAnswered = recs.filter(r => r.ans === 'yes' || r.ans === 'no').length;
+      const pctSuc = totalAnswered > 0 ? Math.round((yesC / totalAnswered) * 100) : 0;
+      const statYesEl = document.getElementById('statYes');
+      const statPctEl = document.getElementById('statPct');
+      if (statYesEl) statYesEl.textContent = yesC;
+      if (statPctEl) statPctEl.textContent = pctSuc + '%';
+
+      // 5. Həftəlik Fənn Planı
+      renderWeeklySubjects();
+      renderDailyRoutine();
+
+      // 6. Günün məsləhəti
+      document.getElementById('tipText').textContent = getTip();
+
+      // 7. Günlük yoxlama kartı
+      renderDailyCard();
+
+      // 8. Xatırlatma statusu
+      const inRange = isCurrentTimeInReminderRange();
+      const ns = document.getElementById('notifStatus');
+      const todayRec = state.records[today()];
+      if (todayRec) {
+        ns.textContent = '✅ Cavab verildi';
+        ns.className = 'notif-status active';
+      } else if (inRange) {
+        ns.textContent = '⏰ Zəng aktivdir';
+        ns.className = 'notif-status active';
+      } else {
+        ns.textContent = '😴 Gözləyir';
+        ns.className = 'notif-status waiting';
+      }
+      document.getElementById('notifTime').textContent = `${state.reminderStartTime || '09:00'} – ${state.reminderEndTime || '12:00'}`;
+    }
+
+    function renderDailyCard() {
+      const td = today();
+      const rec = state.records[td];
+      const card = document.getElementById('dailyCard');
+      if (!rec) {
+        card.innerHTML = `
+      <h2>📋 Günlük Yoxlama</h2>
+      <div class="question">Bu gün tam olaraq özünü işlədib dərs oxudunmu?</div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn btn-no" onclick="answerNo()">❌ Oxumadım</button>
+        <button class="btn btn-yes" onclick="answerYes()">✅ Bəli, oxudum!</button>
+      </div>`;
+        return;
+      }
+      if (rec.ans === 'yes') {
+        card.innerHTML = `
+      <div class="checked-banner yes">
+        <span class="icon">✅</span>
+        <div>
+          <div style="font-size:1rem;font-weight:800">Bu gün oxudun! 🎉</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">Streak artdı. Sabah da davam et!</div>
+        </div>
+      </div>`;
+      } else {
+        const r = rec.reason ? `"${rec.reason}"` : 'Səbəb qeyd edilmədi.';
+        card.innerHTML = `
+      <div class="checked-banner no">
+        <span class="icon">❌</span>
+        <div>
+          <div style="font-size:1rem;font-weight:800">Bu gün qeyd edildi</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">${r} Sabah daha yaxşı olacaq! 💪</div>
+        </div>
+      </div>
+      ${rec.aiAdvice ? `<div class="ai-advice-box" style="margin-top:10px"><div class="ai-label">🤖 AI Məsləhəti</div><div class="ai-text">${rec.aiAdvice.replace(/\n/g, '<br>')}</div></div>` : ''}`;
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  RENDER: CALENDAR (with yellow days + retro edit)
+    // ════════════════════════════════════════════════════════════
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+
+    function renderCalendar() {
+      const days = ['B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B'];
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = days.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const totalDays = new Date(calYear, calMonth + 1, 0).getDate();
+      const offset = (firstDay + 6) % 7;
+
+      for (let i = 0; i < offset; i++) grid.innerHTML += `<div class="cal-day empty"></div>`;
+
+      const months = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
+      document.getElementById('calMonthLabel').textContent = `${months[calMonth]} ${calYear}`;
+
+      const td = today();
+      const startDate = FIXED_START_DATE;
+      let yesC = 0, noC = 0, missedC = 0;
+
+      for (let d = 1; d <= totalDays; d++) {
+        const ds = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const rec = state.records[ds];
+        let cls = 'cal-day';
+
+        const isToday = ds === td;
+        const isPast = ds < td && ds >= startDate;
+        const isFuture = ds > td;
+        const isBeforeStart = ds < startDate;
+
+        if (isToday) cls += ' today';
+
+        if (rec?.ans === 'yes') {
+          cls += ' yes'; yesC++;
+        } else if (rec?.ans === 'no') {
+          cls += ' no'; noC++;
+        } else if (isPast) {
+          // Keçmiş gün, cavab verilməyib — SARI
+          cls += ' missed'; missedC++;
+        }
+
+        // Keçmiş və bugünkü günlərə click ilə retro-edit icazəsi
+        if ((isPast || isToday) && !isBeforeStart) {
+          cls += ' clickable';
+        }
+
+        const tip = rec?.reason ? `title="${rec.reason.replace(/"/g, "'")}"` : (isPast && !rec ? 'title="Cavab verilməyib — düzəliş etmək üçün bas"' : '');
+
+        grid.innerHTML += `<div class="${cls}" ${tip} onclick="openRetroEdit('${ds}')">${d}</div>`;
+      }
+
+      document.getElementById('calYes').textContent = yesC;
+      document.getElementById('calNo').textContent = noC;
+      const total = yesC + noC;
+      document.getElementById('calRate').textContent = total ? Math.round((yesC / total) * 100) + '%' : '0%';
+      renderHistory();
+    }
+
+    function prevMonth() { if (--calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+    function nextMonth() { if (++calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+
+    // ════════════════════════════════════════════════════════════
+    //  RETRO EDIT (keçmiş günlərə yes/no vermək)
+    // ════════════════════════════════════════════════════════════
+    function openRetroEdit(dateStr) {
+      const td = today();
+      // Yalnız startdate-dən bu günə qədər olan günlərə icazə
+      if (dateStr < FIXED_START_DATE || dateStr > td) return;
+
+      retroEditDate = dateStr;
+      const rec = state.records[dateStr];
+      const modal = document.getElementById('retroModal');
+
+      document.getElementById('retroDateDisplay').textContent = fmtDate(dateStr);
+
+      if (rec) {
+        const statusText = rec.ans === 'yes' ? '✅ Hal-hazırda: Oxudum' : '❌ Hal-hazırda: Oxumadım';
+        document.getElementById('retroCurrentStatus').textContent = statusText;
+        document.getElementById('retroEmoji').textContent = rec.ans === 'yes' ? '✅' : '❌';
+      } else {
+        document.getElementById('retroCurrentStatus').textContent = '⚠️ Bu gün üçün cavab verilməyib';
+        document.getElementById('retroEmoji').textContent = '📅';
+      }
+
+      if (dateStr === td) {
+        document.getElementById('retroTitle').textContent = 'Bugünkü Cavab';
+      } else {
+        document.getElementById('retroTitle').textContent = 'Gün Düzəlişi';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    async function retroAnswer(ans) {
+      if (!retroEditDate) return;
+      const dateStr = retroEditDate;
+
+      if (!state.records[dateStr]) {
+        state.records[dateStr] = {};
+      }
+
+      state.records[dateStr].ans = ans;
+      state.records[dateStr].ts = Date.now();
+      if (!state.records[dateStr].reason) state.records[dateStr].reason = '';
+
+      state.streak = calcStreak();
+      await saveAndSync();
+
+      closeRetroModal();
+
+      if (ans === 'yes') {
+        showToast(`✅ ${fmtDate(dateStr)} — Oxudum olaraq qeyd edildi!`, '#2ecc71');
+        spawnConfetti();
+      } else {
+        showToast(`❌ ${fmtDate(dateStr)} — Oxumadım olaraq qeyd edildi`, '#e74c3c');
+      }
+
+      renderAll();
+      renderCalendar();
+    }
+
+    function closeRetroModal() {
+      document.getElementById('retroModal').classList.add('hidden');
+      retroEditDate = null;
+    }
+
+    async function retroClear() {
+      if (!retroEditDate) return;
+      delete state.records[retroEditDate];
+      state.streak = calcStreak();
+      await saveAndSync();
+      closeRetroModal();
+      showToast('🔄 Gün cavabsız olaraq yeniləndi (Sarı)', '#f1c40f');
+      renderAll();
+      renderCalendar();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const entries = Object.entries(state.records).sort(([a], [b]) => b.localeCompare(a)).slice(0, 12);
+      if (!entries.length) { list.innerHTML = '<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0">Hələ heç bir qeyd yoxdur.</div>'; return; }
+      list.innerHTML = entries.map(([date, rec]) => {
+        const hasAI = rec.aiAdvice ? `<div class="h-ai" title="${rec.aiAdvice.replace(/"/g, "'")}">🤖 AI məsləhəti var — üstünə bas</div>` : '';
+        return `<div class="hist-item" onclick="showHistAI('${date}')">
+      <div class="hist-dot ${rec.ans}">${rec.ans === 'yes' ? '✅' : '❌'}</div>
+      <div class="hist-info">
+        <div class="h-date">${fmtDate(date)}</div>
+        <div class="h-reason">${rec.reason || (rec.ans === 'yes' ? 'Dərs oxudum 🎉' : 'Səbəb qeyd edilmədi')}</div>
+        ${hasAI}
+      </div>
+    </div>`;
+      }).join('');
+    }
+
+    function showHistAI(date) {
+      const rec = state.records[date];
+      if (!rec?.aiAdvice) return;
+      showToast('🤖 ' + rec.aiAdvice.substring(0, 80) + '...', '#7c3aed');
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  RENDER: SETTINGS
+    // ════════════════════════════════════════════════════════════
+    function renderSettings() {
+      document.getElementById('examDateInput').value = state.examDate || '';
+      const rs = document.getElementById('reminderStartTime');
+      const re = document.getElementById('reminderEndTime');
+      if (rs) rs.value = state.reminderStartTime || '09:00';
+      if (re) re.value = state.reminderEndTime || '12:00';
+      const tog = document.getElementById('notifToggle');
+      tog.className = 'toggle ' + (state.notifEnabled ? 'on' : '');
+      const gk = document.getElementById('geminiKeySettings');
+      gk.value = GEMINI_KEY || '';
+      document.getElementById('geminiKeyStatus').textContent = GEMINI_KEY ? '✅ AI aktiv' : '⚠️ Key yoxdur — AI deaktiv';
+
+      const acc = document.getElementById('accountSection');
+      if (currentUser) {
+        acc.innerHTML = `<div class="toggle-row"><div><div class="t-label">${currentUser.displayName || currentUser.email}</div><div class="t-sub">Firebase ilə sinxronlanır ☁️</div></div><button class="btn btn-secondary" style="flex:0;padding:7px 14px;font-size:0.78rem" onclick="signOut()">Çıx</button></div>`;
+      } else {
+        acc.innerHTML = `<div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px">Firebase qoşulmayıb. Yalnız bu cihazda məlumat saxlanılır.</div>
+      ${FB_CONFIG
+          ? `<button class="btn btn-primary" style="width:100%" onclick="showPage('home');signInWithGoogle()">🔑 Google ilə daxil ol</button>`
+          : `<button class="btn btn-secondary" style="width:100%" onclick="showSetupScreen()">🔧 Firebase Quraşdır</button>`}`;
+      }
+    }
+
+    function showSetupScreen() { hide('mainApp'); show('setupScreen'); }
+
+    // ════════════════════════════════════════════════════════════
+    //  ANSWER HANDLERS
+    // ════════════════════════════════════════════════════════════
+    async function answerYes() {
+      const td = today();
+      state.records[td] = { ans: 'yes', reason: '', ts: Date.now() };
+      state.streak = calcStreak();
+      await saveAndSync();
+      showToast('🔥 Bravo! Streak artdı!', '#2ecc71');
+      spawnConfetti();
+      renderAll();
+    }
+
+    function answerNo() {
+      document.getElementById('reasonPhase1').style.display = 'block';
+      document.getElementById('reasonPhase2').style.display = 'none';
+      document.getElementById('reasonInput').value = '';
+      document.getElementById('reasonModal').classList.remove('hidden');
+    }
+
+    async function submitReason() {
+      const reason = document.getElementById('reasonInput').value.trim();
+      document.getElementById('reasonPhase1').style.display = 'none';
+      document.getElementById('reasonPhase2').style.display = 'block';
+      if (reason) document.getElementById('savedReasonDisplay').textContent = `📝 "${reason}"`;
+
+      const td = today();
+      state.records[td] = { ans: 'no', reason, ts: Date.now() };
+      state.streak = calcStreak();
+      await saveAndSync();
+
+      const container = document.getElementById('aiAdviceContainer');
+      if (GEMINI_KEY) {
+        const advice = await getAIAdvice(reason);
+        if (advice) {
+          state.records[td].aiAdvice = advice;
+          await saveAndSync();
+          container.innerHTML = `<div class="ai-label">🤖 AI Məsləhəti</div><div class="ai-text">${advice.replace(/\n/g, '<br>')}</div>`;
+        } else {
+          container.innerHTML = `<div class="ai-text" style="color:var(--text-muted)">🤖 AI cavabı alınamadı. API key-ini Ayarlar-dan yoxla.</div>`;
+        }
+      } else {
+        const tip = getTipFromReason(reason);
+        container.innerHTML = `<div class="ai-label">💡 Məsləhət</div><div class="ai-text">${tip}<br><br><span style="font-size:0.75rem;color:var(--text-muted)">AI aktivləşdirmək üçün Ayarlar-dan Gemini API key əlavə et.</span></div>`;
+      }
+      renderAll();
+    }
+
+    function skipReason() { finalizeNoImmediate(''); }
+
+    async function finalizeNoImmediate(reason) {
+      document.getElementById('reasonModal').classList.add('hidden');
+      const td = today();
+      state.records[td] = { ans: 'no', reason, ts: Date.now() };
+      state.streak = calcStreak();
+      await saveAndSync();
+      showToast('📝 Qeyd saxlanıldı. Sabah cəhd et!', '#e74c3c');
+      renderAll();
+    }
+
+    function closeReasonModal() { document.getElementById('reasonModal').classList.add('hidden'); }
+
+    // ════════════════════════════════════════════════════════════
+    //  SETTINGS SAVE
+    // ════════════════════════════════════════════════════════════
+    async function saveExamDate() {
+      const newDate = document.getElementById('examDateInput').value;
+      if (!newDate) return;
+      state.examDate = newDate;
+      await saveAndSync();
+      showToast('📅 İmtahan tarixi saxlanıldı!', '#7c3aed');
+      renderHome();
+    }
+
+    async function saveReminderInterval() {
+      const rs = document.getElementById('reminderStartTime');
+      const re = document.getElementById('reminderEndTime');
+      const start = (rs && rs.value) || state.reminderStartTime || '09:00';
+      const end = (re && re.value) || state.reminderEndTime || '12:00';
+      state.reminderStartTime = start;
+      state.reminderEndTime = end;
+      state.reminderTime = start;
+      await saveAndSync();
+      showToast(`⏰ Zəng aralığı yeniləndi: ${start} – ${end}`, '#7c3aed');
+      renderHome();
+    }
+
+    function saveGeminiKey() {
+      const key = document.getElementById('geminiKeySettings').value.trim();
+      GEMINI_KEY = key;
+      localStorage.setItem('dimGeminiKey', key);
+      document.getElementById('geminiKeyStatus').textContent = key ? '✅ AI aktiv' : '⚠️ Key yoxdur — AI deaktiv';
+    }
+
+    async function toggleNotif() {
+      if (!('Notification' in window)) {
+        showToast('⚠️ Bu brauzer bildirişləri dəstəkləmir', '#e67e22');
+        return;
+      }
+
+      state.notifEnabled = !state.notifEnabled;
+      if (state.notifEnabled) {
+        const p = await Notification.requestPermission();
+        if (p !== 'granted') {
+          state.notifEnabled = false;
+          showToast('❌ Bildiriş icazəsi verilmədi (bloklanıb)', '#e74c3c');
+        } else {
+          showToast('🔔 Bildirişlər aktiv edildi!', '#2ecc71');
+          playAlarmSound();
+        }
+      } else {
+        showToast('🔕 Bildirişlər söndürüldü', '#888');
+      }
+
+      await saveAndSync();
+      renderSettings();
+      renderHome();
+    }
+
+    async function confirmReset() {
+      if (!confirm('Bütün məlumatları silmək istədiyindən əminsən? Bu geri qaytarıla bilməz!')) return;
+      state.records = {};
+      state.weeklySubjects = {};
+      state.dailyRoutine = {};
+      state.appStartDate = FIXED_START_DATE;
+      state.streak = 0;
+      saveState(state);
+      if (currentUser && db) await docRef().set(state);
+      showToast('🗑️ Hər şey sıfırlandı', '#e74c3c');
+      renderAll();
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  TO DO APP HANDLER
+    // ════════════════════════════════════════════════════════════
+    function openToDo(e) {
+      e.preventDefault();
+      // Microsoft To Do tətbiqini birbaşa açır
+      window.location.href = 'ms-todo:';
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  NAVIGATION
+    // ════════════════════════════════════════════════════════════
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      document.getElementById('nav-' + name).classList.add('active');
+      if (name === 'calendar') renderCalendar();
+      if (name === 'settings') renderSettings();
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  UTILITIES
+    // ════════════════════════════════════════════════════════════
+    function show(id) { document.getElementById(id).style.display = 'flex'; }
+    function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+    function showToast(msg, color = '#7c3aed') {
+      const wrap = document.getElementById('toastWrap');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.style.borderColor = color + '44';
+      t.innerHTML = msg;
+      wrap.appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+
+    function spawnConfetti() {
+      const area = document.getElementById('confetti');
+      const colors = ['#ff4500', '#ffd700', '#2ecc71', '#7c3aed', '#3498db', '#e74c3c', '#f39c12'];
+      for (let i = 0; i < 65; i++) {
+        setTimeout(() => {
+          const p = document.createElement('div');
+          p.className = 'conf-piece';
+          const c = colors[Math.floor(Math.random() * colors.length)];
+          p.style.cssText = `left:${Math.random() * 100}%;background:${c};
+        animation-duration:${0.8 + Math.random() * 0.8}s;
+        animation-delay:${Math.random() * 0.4}s;
+        width:${6 + Math.random() * 6}px;height:${6 + Math.random() * 6}px;
+        border-radius:${Math.random() > .5 ? '50%' : '2px'}`;
+          area.appendChild(p);
+          setTimeout(() => p.remove(), 1600);
+        }, i * 15);
+      }
+    }
+
+    function initParticles() {
+      const area = document.getElementById('particles');
+      const colors = ['#ff4500', '#ff6a00', '#ffd700', '#ff8c00'];
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement('div');
+        s.className = 'spark';
+        const size = 2 + Math.random() * 4;
+        s.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;
+      background:${colors[Math.floor(Math.random() * colors.length)]};
+      animation-duration:${5 + Math.random() * 10}s;animation-delay:${Math.random() * 8}s`;
+        area.appendChild(s);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  AUDIO ALARM CHIME (Web Audio API)
+    // ════════════════════════════════════════════════════════════
+    let audioCtx = null;
+
+    function playAlarmSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        [880, 1108.73, 1318.51].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+          gain.gain.setValueAtTime(0, now + idx * 0.16);
+          gain.gain.linearRampToValueAtTime(0.35, now + idx * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.16);
+          osc.stop(now + idx * 0.16 + 0.48);
+        });
+      } catch (e) {
+        console.warn('Audio play error:', e);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  BROWSER NOTIFICATIONS SYSTEM (Standard Web API)
+    // ════════════════════════════════════════════════════════════
+    function sendBrowserNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then(reg => {
+            reg.showNotification(title, {
+              body: body,
+              icon: 'todo-icon.png',
+              badge: 'todo-icon.png',
+              tag: 'dim-streak-reminder',
+              renotify: true,
+              requireInteraction: true,
+              vibrate: [400, 200, 400, 200, 600]
+            });
+          });
+        } else {
+          const notif = new Notification(title, {
+            body: body,
+            icon: 'todo-icon.png',
+            tag: 'dim-streak-reminder',
+            requireInteraction: true
+          });
+          notif.onclick = () => {
+            window.focus();
+            notif.close();
+          };
+        }
+      } catch (e) {
+        console.warn('Notification send error:', e);
+      }
+    }
+
+    function testNotification() {
+      playAlarmSound();
+
+      if (!('Notification' in window)) {
+        showToast('⚠️ Bu brauzer bildirişləri dəstəkləmir', '#e67e22');
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        sendBrowserNotification('🔥 DIM Tracker — Sınaq Zəngi', 'Bildiriş və səs sistemi brauzerdə tam işləkdir! 🎯');
+        showToast('🔔 Sınaq bildirişi göndərildi!', '#2ecc71');
+      } else if (Notification.permission !== 'denied') {
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') {
+            state.notifEnabled = true;
+            saveAndSync();
+            renderSettings();
+            renderHome();
+            sendBrowserNotification('🔥 DIM Tracker — Sınaq Zəngi', 'Bildirişlər uğurla aktivləşdirildi! 🎯');
+            showToast('🔔 Bildirişlər aktiv edildi!', '#2ecc71');
+          } else {
+            showToast('❌ İcazə verilmədi', '#e74c3c');
+          }
+        });
+      } else {
+        showToast('⚠️ Brauzerinizin ayarlarından bu sayt üçün bildirişə icazə verin', '#e67e22');
+      }
+    }
+
+    let lastAlarmTimestamp = 0;
+    function checkAndNotify() {
+      const td = today();
+      // Əgər həmin gün artıq cavab verilibsə, siqnal qətiyyən çalmır!
+      if (state.records && state.records[td]) return;
+      if (!state.notifEnabled) return;
+
+      if (isCurrentTimeInReminderRange()) {
+        const now = Date.now();
+        // İstifadəçi cavab verənə qədər hər 15 dəqiqədən bir siqnal çal
+        if (now - lastAlarmTimestamp >= 15 * 60 * 1000) {
+          lastAlarmTimestamp = now;
+          playAlarmSound();
+          const title = '🔥 DIM Tracker — ZƏNG ÇALIR!';
+          const msg = `Saat ${state.reminderStartTime || '09:00'} – ${state.reminderEndTime || '12:00'} arasıdır! Bu gün dərs oxudunmu? Qeyd et!`;
+          sendBrowserNotification(title, msg);
+          showToast(`⏰ ${title} Bu gün dərs oxudunmu? Aşağıdan cavab ver!`, '#ff6a00');
+        }
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  INIT
+    // ════════════════════════════════════════════════════════════
+    function init() {
+      loadConfig();
+      ensureDefaults();
+      initParticles();
+
+      const skipped = localStorage.getItem('dimSkipFirebase');
+      const hasConfig = !!FB_CONFIG;
+
+      if (skipped) {
+        hide('setupScreen'); hide('authScreen');
+        show('mainApp');
+        updateSyncBadge('local');
+        renderAll();
+      } else if (hasConfig) {
+        hide('setupScreen');
+        if (initFirebase()) { show('authScreen'); setupAuthListener(); }
+        else { hide('authScreen'); show('setupScreen'); }
+      } else {
+        show('setupScreen');
+      }
+
+      // Standart Service Worker qeydiyyatı (PWA və bildiriş dəstəyi üçün)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(e => console.log('SW register:', e));
+      }
+
+      // İstifadəçinin ilk toxunuşunda səsi aktivləşdir (AudioContext unlock)
+      document.addEventListener('click', () => {
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }, { once: true });
+
+      // Brauzer açıq olduqda hər 1 dəqiqədən bir vaxtı və cavabı yoxla
+      setInterval(checkAndNotify, 60 * 1000);
+
+      // Sayt ilk açılanda vaxt aralığındadırsa və cavab verilməyibsə dərhal xatırlat
+      const td = today();
+      if (isCurrentTimeInReminderRange() && (!state.records || !state.records[td])) {
+        lastAlarmTimestamp = Date.now();
+        playAlarmSound();
+        setTimeout(() => showToast(`⏰ Saat ${state.reminderStartTime || '09:00'} – ${state.reminderEndTime || '12:00'} arasıdır! Bu gün dərs oxudunmu?`, '#ff6a00'), 1500);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    function openPomodoro() {
+      window.location.href = 'pofi.html';
+    }
+
+    function openEssayLab() {
+      window.location.href = 'essay.html';
+    }
+  </script>
+</body>
+
+</html>

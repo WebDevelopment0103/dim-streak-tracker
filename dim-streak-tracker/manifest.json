@@ -1,0 +1,21 @@
+{
+  "name": "DIM Streak Tracker",
+  "short_name": "DIM Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f0f1a",
+  "theme_color": "#7c3aed",
+  "description": "Dövlət İmtahan Mərkəzi (DIM) hazırlıq streak izləyicisi",
+  "icons": [
+    {
+      "src": "todo-icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "todo-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

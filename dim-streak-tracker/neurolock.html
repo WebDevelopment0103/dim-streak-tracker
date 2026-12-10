@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NeuroLock Studio — Beyin Kilidi və Dərin Fokus</title>
+  <style>
+    :root {
+      --bg: #07080d;
+      --card: rgba(18, 20, 30, 0.72);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f5f6fa;
+      --muted: #8e92a8;
+      --cyan: #22d3ee;
+      --indigo: #6366f1;
+      --violet: #a855f7;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Neural Background */
+    .neural-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(34, 211, 238, 0.11), transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        #07080d;
+      background-size: 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+      transition: filter 0.6s ease, opacity 0.6s ease;
+    }
+    body.mode-primer .neural-bg {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.16), transparent 55%),
+        #040509;
+    }
+    body.mode-focus .neural-bg {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.12), transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.07), transparent 50%),
+        #05060b;
+    }
+
+    /* Top Chrome Navigation */
+    .top-nav {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .top-nav > * { pointer-events: auto; }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 99px;
+      background: rgba(18, 20, 30, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .nav-pill:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+
+    .stats-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 14px;
+      border-radius: 99px;
+      background: rgba(18, 20, 30, 0.78);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .stats-strip b { color: var(--cyan); }
+
+    /* Main Stage Container */
+    .stage {
+      position: relative;
+      z-index: 5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 16px 36px;
+    }
+
+    .view { display: none; width: 100%; max-width: 640px; animation: fadeUp 0.35s ease; }
+    .view.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .glass-card {
+      background: var(--card);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 30px 28px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    /* ─── STAGE 1: LAUNCHPAD ─── */
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: rgba(34, 211, 238, 0.11);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      color: var(--cyan);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .launch-title {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffffff 30%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .launch-sub {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cycle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .cycle-card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 18px;
+      padding: 14px 12px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: inherit;
+      transition: all 0.18s;
+      position: relative;
+    }
+    .cycle-card:hover { background: rgba(255, 255, 255, 0.07); transform: translateY(-2px); }
+    .cycle-card.selected {
+      background: linear-gradient(145deg, rgba(99, 102, 241, 0.22), rgba(34, 211, 238, 0.12));
+      border-color: var(--cyan);
+      box-shadow: 0 8px 26px rgba(34, 211, 238, 0.16);
+    }
+    .cycle-time { font-size: 1.25rem; font-weight: 800; color: #fff; }
+    .cycle-name { font-size: 0.8rem; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .cycle-desc { font-size: 0.72rem; color: var(--muted); margin-top: 4px; line-height: 1.3; }
+
+    .target-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 13px 16px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      margin-bottom: 10px;
+    }
+    .target-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 22px;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .chip:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+
+    .science-note {
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.22);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.78rem;
+      color: #c7d2fe;
+      line-height: 1.45;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+    }
+
+    .cta-row { display: flex; flex-direction: column; gap: 10px; }
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      color: #ffffff;
+      box-shadow: 0 12px 32px rgba(34, 211, 238, 0.25);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(34, 211, 238, 0.35); }
+    .btn-ghost {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border-radius: 14px;
+      padding: 11px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn-ghost:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
+
+    /* ─── STAGE 2: 60s NEURAL PRIMER ─── */
+    .primer-wrap {
+      text-align: center;
+      padding: 36px 24px;
+    }
+    .primer-phase-pill {
+      display: inline-block;
+      padding: 5px 13px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      color: var(--cyan);
+      margin-bottom: 24px;
+    }
+
+    .orb-arena {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 26px;
+      display: grid;
+      place-items: center;
+    }
+    .breath-ring {
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.25), rgba(99, 102, 241, 0.08));
+      border: 2px solid rgba(34, 211, 238, 0.5);
+      box-shadow: 0 0 50px rgba(34, 211, 238, 0.22);
+      transform: scale(0.55);
+      transition: transform 1s ease-in-out, opacity 0.4s;
+    }
+    .fixation-ring {
+      position: absolute;
+      inset: 30px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(168, 85, 247, 0.45);
+      opacity: 0;
+      animation: spinSlow 14s linear infinite;
+      transition: opacity 0.4s;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .fixation-dot {
+      position: relative;
+      z-index: 3;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 18px #22d3ee, 0 0 38px rgba(34, 211, 238, 0.8);
+    }
+
+    .primer-cue {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .primer-explain {
+      font-size: 0.88rem;
+      color: var(--muted);
+      max-width: 420px;
+      margin: 0 auto 24px;
+      line-height: 1.5;
+    }
+    .primer-timer {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 18px;
+    }
+
+    /* ─── STAGE 3: DEEP LOCK-IN FOCUS ─── */
+    .focus-card {
+      text-align: center;
+      padding: 28px 26px;
+    }
+    .flow-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      transition: all 0.35s;
+    }
+    .flow-status.zeigarnik {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+    }
+    .flow-status.locked {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 236px;
+      height: 236px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+    }
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 8; }
+    .ring-fg {
+      fill: none;
+      stroke: url(#lockGrad);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.6s linear;
+    }
+    .timer-readout {
+      font-size: 3.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .timer-phase-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .active-goal-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 18px;
+    }
+
+    /* Synthetic Audio Matrix */
+    .audio-panel {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .audio-toggles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .audio-btn {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 9px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s;
+    }
+    .audio-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .audio-btn.on {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.18);
+    }
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .vol-row input { flex: 1; accent-color: var(--cyan); cursor: pointer; }
+
+    /* Distraction Parking Lot */
+    .park-box {
+      background: rgba(168, 85, 247, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.24);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .park-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .park-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #fff;
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .park-input:focus { border-color: var(--violet); }
+    .park-btn {
+      background: var(--violet);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .park-meta {
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: #d8b4fe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .focus-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      border-radius: 13px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.13); }
+    .ctrl-btn.danger { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.35); color: #fda4af; }
+    .ctrl-btn.emerald { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+
+    /* ─── STAGE 4: DEBRIEF & NSDR ─── */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .tel-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .tel-val { font-size: 1.3rem; font-weight: 800; color: var(--cyan); }
+    .tel-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .parked-reveal {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .parked-list {
+      list-style: none;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .parked-list li {
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nsdr-card {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(34, 211, 238, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .nsdr-timer {
+      font-size: 2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #6ee7b7;
+      margin: 8px 0;
+    }
+
+    @media (max-width: 600px) {
+      .glass-card { padding: 22px 18px; border-radius: 22px; }
+      .cycle-grid { grid-template-columns: 1fr; }
+      .audio-toggles { grid-template-columns: 1fr; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .stats-strip { display: none; }
+      .launch-title { font-size: 1.5rem; }
+      .timer-readout { font-size: 2.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="neural-bg"></div>
+
+  <div class="top-nav">
+    <a class="nav-pill" href="index.html">← Tracker</a>
+    <div class="stats-strip" id="statsStrip">
+      <span>🧠 Bu gün: <b id="statTodayMin">0 dəq</b></span>
+      <span>🔒 Pure Lock-In: <b id="statPureCount">0</b></span>
+    </div>
+    <button class="nav-pill" onclick="toggleFullscreen()" title="Tam Ekran (F)">⛶ Tam Ekran</button>
+  </div>
+
+  <main class="stage">
+    <!-- ══════════════ STAGE 1: LAUNCHPAD ══════════════ -->
+    <section class="view active" id="viewLaunch">
+      <div class="glass-card">
+        <div class="hero-badge">🧬 Koqnitiv Neyrobiologiya Protokolu</div>
+        <h1 class="launch-title">NeuroLock Studio</h1>
+        <p class="launch-sub">
+          Təxirəsalmanı və telefon qalığını (<em>Attention Residue</em>) bioloji səviyyədə söndür, beynini avtomatik dərs axınına kilidlə.
+        </p>
+
+        <div class="section-label">
+          <span>1. Ultradian Fokus Dövrü (BRAC)</span>
+        </div>
+        <div class="cycle-grid">
+          <button class="cycle-card" data-min="25" onclick="selectCycle(25, this)">
+            <div class="cycle-time">25 dəq</div>
+            <div class="cycle-name">⚡ Sürətli Giriş</div>
+            <div class="cycle-desc">Başlamaq çətin gələndə limbik müqaviməti qırmaq üçün</div>
+          </button>
+          <button class="cycle-card selected" data-min="50" onclick="selectCycle(50, this)">
+            <div class="cycle-time">50 dəq</div>
+            <div class="cycle-name">🧠 Dərin Blok</div>
+            <div class="cycle-desc">Maksimum yaddaş və DİM test həlli üçün ideal balans</div>
+          </button>
+          <button class="cycle-card" data-min="90" onclick="selectCycle(90, this)">
+            <div class="cycle-time">90 dəq</div>
+            <div class="cycle-name">🔥 Ultradian Pik</div>
+            <div class="cycle-desc">Tam bioloji diqqət dalğası + sonrasında dərin bərpa</div>
+          </button>
+        </div>
+
+        <div class="section-label">
+          <span>2. Zeigarnik "İlk 5 Dəqiqə" Hədəfi</span>
+        </div>
+        <input type="text" class="target-input" id="microGoalInput" placeholder="Konkret nə ilə başlayırsan? (məs: Riyaziyyat — səhifə 42, 1–10)" />
+        <div class="quick-chips">
+          <button class="chip" onclick="pickChip('Riyaziyyat — 15 test həlli')">📐 Riyaziyyat test</button>
+          <button class="chip" onclick="pickChip('Azərbaycan dili — qayda + mətn')">📘 Az-dili mətn</button>
+          <button class="chip" onclick="pickChip('İngilis dili — Reading + Esse')">🇬🇧 İngilis dili</button>
+          <button class="chip" onclick="pickChip('DİM Tam Sınaq PDF həlli')">📄 PDF Sınaq</button>
+        </div>
+
+        <div class="science-note">
+          <span>💡</span>
+          <span>
+            <b>Niyə işləyir?</b> Başlamazdan əvvəl 60 saniyəlik <b>Physiological Sigh + Vizual Fokus</b> beyində norepinefrin ifrazını başladır; ilk 5 dəqiqədən sonra isə <b>Zeigarnik Effekti</b> beyni işi davam etdirməyə məcbur edir.
+          </span>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn-primary" onclick="startNeuralPrimer()">🧬 60s Beyin Kilidini Başlat (Tövsiyə olunan)</button>
+          <button class="btn-ghost" onclick="startLockInDirect()">⚡ 60s-i ötür, birbaşa Fokusa başla</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ STAGE 2: 60s NEURAL PRIMER ══════════════ -->
+    <section class="view" id="viewPrimer">
+      <div class="glass-card primer-wrap">
+        <div class="primer-phase-pill" id="primerPhasePill">Faza 1/2 • Physiological Sigh (Stres & Dağınıqlığı Sıfırla)</div>
+
+        <div class="orb-arena">
+          <div class="breath-ring" id="breathRing"></div>
+          <div class="fixation-ring" id="fixationRing"></div>
+          <div class="fixation-dot"></div>
+        </div>
+
+        <div class="primer-cue" id="primerCue">Hazırlaş...</div>
+        <p class="primer-explain" id="primerExplain">
+          İki qısa nəfəs burundan al, ağzından uzun burax. Bu, sinir sistemindəki gərginliyi saniyələr içində söndürür.
+        </p>
+        <div class="primer-timer" id="primerTimerText">01:00</div>
+
+        <button class="ctrl-btn" onclick="skipPrimer()">Ötür → Fokusa Keç</button>
+      </div>
+    </section>
+
+    <!-- ══════════════ STAGE 3: DEEP LOCK-IN ══════════════ -->
+    <section class="view" id="viewFocus">
+      <div class="glass-card focus-card">
+        <div class="flow-status zeigarnik" id="flowStatusPill">
+          🔥 Zeigarnik Girişi: İlk 5 dəqiqəni aş — axın avtomatik başlayır
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 220 220">
+            <defs>
+              <linearGradient id="lockGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#22d3ee" />
+                <stop offset="100%" stop-color="#6366f1" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="110" cy="110" r="98" />
+            <circle class="ring-fg" id="ringFg" cx="110" cy="110" r="98" stroke-dasharray="615.75" stroke-dashoffset="0" />
+          </svg>
+          <div>
+            <div class="timer-readout" id="timerDisplay">50:00</div>
+            <div class="timer-phase-label" id="timerSubLabel">LOCK-IN AKTİV</div>
+          </div>
+        </div>
+
+        <div class="active-goal-box" id="activeGoalText">🎯 Hədəf: Dərs bloku</div>
+
+        <!-- Synthetic Web Audio Soundscape -->
+        <div class="audio-panel">
+          <div class="audio-toggles">
+            <button class="audio-btn" id="btnGamma" onclick="toggleSound('gamma')">🧠 40Hz Gamma</button>
+            <button class="audio-btn" id="btnBrown" onclick="toggleSound('brown')">🌊 Brown Noise</button>
+            <button class="audio-btn" id="btnRain" onclick="toggleSound('rain')">🌧️ Sakit Yağış</button>
+          </div>
+          <div class="vol-row">
+            <span>🔊 Səs</span>
+            <input type="range" id="volSlider" min="0" max="100" value="45" oninput="updateAudioVolume(this.value)" />
+            <span id="volPct">45%</span>
+          </div>
+        </div>
+
+        <!-- Distraction Parking Lot -->
+        <div class="park-box">
+          <div class="park-row">
+            <input type="text" class="park-input" id="parkInput" placeholder="Beyninə gələn yayındırıcı fikri bura at (Enter) — telefonu açma..." onkeydown="if(event.key==='Enter') parkThought()" />
+            <button class="park-btn" onclick="parkThought()">Park Et</button>
+          </div>
+          <div class="park-meta">
+            <span id="parkCountLabel">🚗 0 fikir park edilib (dərsdən sonra baxılacaq)</span>
+            <span id="tabGuardLabel">🛡️ Tab qırılması: 0</span>
+          </div>
+        </div>
+
+        <div class="focus-controls">
+          <button class="ctrl-btn" id="pauseBtn" onclick="togglePause()">⏸️ Fasilə</button>
+          <button class="ctrl-btn" onclick="addFiveMinutes()">+5 dəq</button>
+          <button class="ctrl-btn emerald" onclick="finishFocusEarly()">✅ Bitir &amp; Bərpa (NSDR)</button>
+          <button class="ctrl-btn danger" onclick="abortSession()">✕ Çıx</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ STAGE 4: DEBRIEF & NSDR RECOVERY ══════════════ -->
+    <section class="view" id="viewDebrief">
+      <div class="glass-card" style="text-align:center">
+        <div class="hero-badge" style="background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.35);color:#34d399">
+          ✅ Blok Tamamlandı
+        </div>
+        <h2 style="font-size:1.55rem;font-weight:800;margin-bottom:4px" id="debriefHeadline">Əla Focus Seansı!</h2>
+        <p style="font-size:0.86rem;color:var(--muted)" id="debriefGoalEcho"></p>
+
+        <div class="telemetry-grid">
+          <div class="tel-box">
+            <div class="tel-val" id="telMinutes">50 dəq</div>
+            <div class="tel-lbl">Dərin Fokus</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-val" id="telTabBreaks">0</div>
+            <div class="tel-lbl">Diqqət Qırılması</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-val" id="telShield">Pure 🔒</div>
+            <div class="tel-lbl">Lock Statusu</div>
+          </div>
+        </div>
+
+        <div class="parked-reveal" id="parkedRevealBox" style="display:none">
+          <div style="font-size:12px;font-weight:700;color:#d8b4fe;text-transform:uppercase;letter-spacing:0.04em">
+            🚗 Park Edilmiş Fikirlər (İndi baxa bilərsən)
+          </div>
+          <ul class="parked-list" id="parkedRevealList"></ul>
+        </div>
+
+        <div class="nsdr-card">
+          <div style="font-size:0.9rem;font-weight:700;color:#6ee7b7">🌿 NSDR — Yaddaş Həkketmə Bərpası</div>
+          <p style="font-size:0.78rem;color:#cbd5e1;margin-top:4px;line-height:1.4">
+            Araşdırmalara görə dərsdən dərhal sonra 5–10 dəq telefona baxmadan gözləri yummaq öyrənilənlərin hipokampda bərkidilməsini sürətləndirir.
+          </p>
+          <div class="nsdr-timer" id="nsdrTimer">05:00</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button class="ctrl-btn emerald" id="nsdrStartBtn" onclick="startNsdr(300)">▶ 5 dəq NSDR Başlat</button>
+            <button class="ctrl-btn" onclick="startNsdr(600)">10 dəq NSDR</button>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="backToLaunchpad()">🔁 Yeni Lock-In Bloku Başlat</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ─── STATS PERSISTENCE ───
+    const STATS_KEY = 'dim_neurolock_stats_v1';
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function loadStats() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+        const today = getTodayKey();
+        if (raw.date !== today) return { date: today, todayMinutes: 0, pureCount: raw.pureCount || 0 };
+        return raw;
+      } catch (_) {
+        return { date: getTodayKey(), todayMinutes: 0, pureCount: 0 };
+      }
+    }
+    function saveStats(st) {
+      localStorage.setItem(STATS_KEY, JSON.stringify(st));
+      renderStatsBar();
+    }
+    function renderStatsBar() {
+      const st = loadStats();
+      document.getElementById('statTodayMin').textContent = st.todayMinutes + ' dəq';
+      document.getElementById('statPureCount').textContent = st.pureCount;
+    }
+    renderStatsBar();
+
+    // ─── VIEW MANAGEMENT ───
+    function switchView(viewId, bodyMode) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      document.body.className = bodyMode ? ('mode-' + bodyMode) : '';
+    }
+
+    // ─── STATE ───
+    let selectedMinutes = 50;
+    let totalFocusSec = 50 * 60;
+    let remainingSec = 50 * 60;
+    let elapsedFocusSec = 0;
+    let isPaused = false;
+    let tabBreaks = 0;
+    let parkedThoughts = [];
+    let focusInterval = null;
+    let primerInterval = null;
+    let nsdrInterval = null;
+
+    function selectCycle(mins, el) {
+      selectedMinutes = mins;
+      document.querySelectorAll('.cycle-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function pickChip(txt) {
+      document.getElementById('microGoalInput').value = txt;
+      document.getElementById('microGoalInput').focus();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ─── SYNTHETIC WEB AUDIO ENGINE (40Hz Gamma + Brown Noise + Rain) ───
+    let audioCtx = null;
+    let masterGain = null;
+    const activeNodes = { gamma: null, brown: null, rain: null };
+    let masterVolume = 0.45;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = masterVolume;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function updateAudioVolume(val) {
+      masterVolume = val / 100;
+      document.getElementById('volPct').textContent = val + '%';
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function toggleSound(type) {
+      ensureAudioCtx();
+      const btnMap = { gamma: 'btnGamma', brown: 'btnBrown', rain: 'btnRain' };
+      const btn = document.getElementById(btnMap[type]);
+
+      if (activeNodes[type]) {
+        stopSound(type);
+        btn.classList.remove('on');
+        return;
+      }
+
+      btn.classList.add('on');
+      if (type === 'gamma') {
+        // 40Hz Binaural Beat: 200Hz L + 240Hz R -> 40Hz neural entrainment
+        const merger = audioCtx.createChannelMerger(2);
+        const oscL = audioCtx.createOscillator();
+        const oscR = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        oscL.frequency.value = 200;
+        oscR.frequency.value = 240;
+        oscL.type = 'sine';
+        oscR.type = 'sine';
+        g.gain.value = 0.09;
+        oscL.connect(merger, 0, 0);
+        oscR.connect(merger, 0, 1);
+        merger.connect(g);
+        g.connect(masterGain);
+        oscL.start();
+        oscR.start();
+        activeNodes.gamma = { stop: () => { oscL.stop(); oscR.stop(); merger.disconnect(); g.disconnect(); } };
+      } else if (type === 'brown') {
+        const bufSize = audioCtx.sampleRate * 3;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          data[i] = lastOut * 2.8;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 420;
+        const g = audioCtx.createGain();
+        g.gain.value = 0.45;
+        src.connect(lp);
+        lp.connect(g);
+        g.connect(masterGain);
+        src.start();
+        activeNodes.brown = { stop: () => { src.stop(); src.disconnect(); lp.disconnect(); g.disconnect(); } };
+      } else if (type === 'rain') {
+        const bufSize = audioCtx.sampleRate * 3;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          data[i] = (b0 + b1 + b2 + w * 0.06) * 0.45;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1100;
+        bp.Q.value = 0.7;
+        const g = audioCtx.createGain();
+        g.gain.value = 0.35;
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(masterGain);
+        src.start();
+        activeNodes.rain = { stop: () => { src.stop(); src.disconnect(); bp.disconnect(); g.disconnect(); } };
+      }
+    }
+
+    function stopSound(type) {
+      if (activeNodes[type]) {
+        try { activeNodes[type].stop(); } catch (_) {}
+        activeNodes[type] = null;
+      }
+    }
+
+    function stopAllSounds() {
+      ['gamma', 'brown', 'rain'].forEach(t => {
+        stopSound(t);
+        const id = 'btn' + t.charAt(0).toUpperCase() + t.slice(1);
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('on');
+      });
+    }
+
+    function playChime(freq = 528, dur = 0.45) {
+      try {
+        ensureAudioCtx();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.02);
+      } catch (_) {}
+    }
+
+    // ─── STAGE 2: 60s NEURAL PRIMER (Physiological Sigh + Visual Fixation) ───
+    function startNeuralPrimer() {
+      clearInterval(primerInterval);
+      switchView('viewPrimer', 'primer');
+      let secLeft = 60;
+
+      const ring = document.getElementById('breathRing');
+      const fixRing = document.getElementById('fixationRing');
+      const pill = document.getElementById('primerPhasePill');
+      const cue = document.getElementById('primerCue');
+      const explain = document.getElementById('primerExplain');
+      const timerTxt = document.getElementById('primerTimerText');
+
+      function tickPrimer() {
+        const m = String(Math.floor(secLeft / 60)).padStart(2, '0');
+        const s = String(secLeft % 60).padStart(2, '0');
+        timerTxt.textContent = `${m}:${s}`;
+
+        const elapsed = 60 - secLeft;
+        if (elapsed < 30) {
+          // 3 x 10s Physiological Sigh (Inhale 3s -> Double Inhale 2s -> Long Exhale 5s)
+          pill.textContent = 'Faza 1/2 • Physiological Sigh (Stres & Dağınıqlığı Sıfırla)';
+          fixRing.style.opacity = '0';
+          ring.style.opacity = '1';
+          const phase = elapsed % 10;
+          if (phase < 3) {
+            cue.textContent = '1. Burundan Dərin Nəfəs Al...';
+            ring.style.transform = 'scale(0.88)';
+          } else if (phase < 5) {
+            cue.textContent = '2. Üstündən Qısa Nəfəs Çək (+1)!';
+            ring.style.transform = 'scale(1.12)';
+          } else {
+            cue.textContent = '3. Ağızdan Yavaşca Tam Burax...';
+            ring.style.transform = 'scale(0.45)';
+          }
+          explain.textContent = 'İkili nəfəs ağciyər alveollarını açır və sinir sistemindəki narahatlığı dərhal sakitləşdirir.';
+        } else {
+          // Last 30s: Visual Fixation -> Norepinephrine / dlPFC activation
+          if (elapsed === 30) playChime(660, 0.35);
+          pill.textContent = 'Faza 2/2 • Vizual Tunel (Fokus Şəbəkəsini İşə Sal)';
+          ring.style.opacity = '0.25';
+          ring.style.transform = 'scale(0.32)';
+          fixRing.style.opacity = '1';
+          cue.textContent = 'Gözlərini Yalnız Ağ Nöqtədə Saxla';
+          explain.textContent = 'Gözlər sabit qaldıqda beyin "hərəkət yoxdur, dərin diqqət vaxtıdır" siqnalı alır (Norepinefrin aktivləşir).';
+        }
+
+        if (secLeft <= 0) {
+          clearInterval(primerInterval);
+          playChime(784, 0.55);
+          enterDeepFocus();
+          return;
+        }
+        secLeft--;
+      }
+
+      tickPrimer();
+      primerInterval = setInterval(tickPrimer, 1000);
+    }
+
+    function skipPrimer() {
+      clearInterval(primerInterval);
+      enterDeepFocus();
+    }
+
+    function startLockInDirect() {
+      enterDeepFocus();
+    }
+
+    // ─── STAGE 3: DEEP LOCK-IN ENGINE ───
+    function enterDeepFocus() {
+      clearInterval(focusInterval);
+      clearInterval(nsdrInterval);
+
+      totalFocusSec = selectedMinutes * 60;
+      remainingSec = totalFocusSec;
+      elapsedFocusSec = 0;
+      isPaused = false;
+      tabBreaks = 0;
+      parkedThoughts = [];
+
+      const goal = document.getElementById('microGoalInput').value.trim() || `${selectedMinutes} dəqiqəlik Dərin Fokus Bloku`;
+      document.getElementById('activeGoalText').textContent = '🎯 Hədəf: ' + goal;
+      document.getElementById('tabGuardLabel').textContent = '🛡️ Tab qırılması: 0';
+      document.getElementById('parkCountLabel').textContent = '🚗 0 fikir park edilib (dərsdən sonra baxılacaq)';
+      document.getElementById('pauseBtn').textContent = '⏸️ Fasilə';
+
+      switchView('viewFocus', 'focus');
+      updateFocusUi();
+
+      focusInterval = setInterval(() => {
+        if (isPaused) return;
+        remainingSec = Math.max(0, remainingSec - 1);
+        elapsedFocusSec++;
+        updateFocusUi();
+        if (remainingSec <= 0) {
+          completeFocusSession();
+        }
+      }, 1000);
+    }
+
+    function updateFocusUi() {
+      const m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+      const s = String(remainingSec % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      document.title = `${m}:${s} • NeuroLock`;
+
+      const circ = 615.75;
+      const frac = totalFocusSec > 0 ? remainingSec / totalFocusSec : 0;
+      document.getElementById('ringFg').style.strokeDashoffset = circ * (1 - frac);
+
+      // Zeigarnik first 5 minutes tracker
+      const pill = document.getElementById('flowStatusPill');
+      if (elapsedFocusSec < 300) {
+        const left5 = 300 - elapsedFocusSec;
+        const zm = Math.floor(left5 / 60);
+        const zs = String(left5 % 60).padStart(2, '0');
+        pill.className = 'flow-status zeigarnik';
+        pill.textContent = `🔥 Zeigarnik Girişi (${zm}:${zs}) — İndi dayanma, axın başlayır`;
+      } else {
+        pill.className = 'flow-status locked';
+        pill.textContent = '🟢 FLOW REJİMİ AKTİVDİR • Beyin Dərsə Kilidlənib';
+      }
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+      document.getElementById('pauseBtn').textContent = isPaused ? '▶ Davam Et' : '⏸️ Fasilə';
+      document.getElementById('timerSubLabel').textContent = isPaused ? 'FASİLƏDƏ' : 'LOCK-IN AKTİV';
+    }
+
+    function addFiveMinutes() {
+      totalFocusSec += 300;
+      remainingSec += 300;
+      updateFocusUi();
+    }
+
+    function parkThought() {
+      const inp = document.getElementById('parkInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      parkedThoughts.push(txt);
+      inp.value = '';
+      document.getElementById('parkCountLabel').textContent = `🚗 ${parkedThoughts.length} fikir park edilib (dərsdən sonra baxılacaq)`;
+    }
+
+    // Track tab-leaving during active focus (Anti-Attention-Residue Guard)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && document.getElementById('viewFocus').classList.contains('active') && !isPaused) {
+        tabBreaks++;
+        document.getElementById('tabGuardLabel').textContent = `🛡️ Tab qırılması: ${tabBreaks}`;
+      }
+    });
+
+    function abortSession() {
+      if (elapsedFocusSec > 60 && !confirm('Seansı yarımçıq dayandırmaq istəyirsən?')) return;
+      clearInterval(focusInterval);
+      stopAllSounds();
+      document.title = 'NeuroLock Studio — Beyin Kilidi və Dərin Fokus';
+      switchView('viewLaunch', '');
+    }
+
+    function finishFocusEarly() {
+      completeFocusSession();
+    }
+
+    // ─── STAGE 4: DEBRIEF & NSDR RECOVERY ───
+    function completeFocusSession() {
+      clearInterval(focusInterval);
+      stopAllSounds();
+      playChime(660, 0.5);
+      document.title = 'NeuroLock Studio — Tamamlandı';
+
+      const minsDone = Math.max(1, Math.round(elapsedFocusSec / 60));
+      const isPure = tabBreaks === 0 && minsDone >= 5;
+
+      const st = loadStats();
+      st.todayMinutes += minsDone;
+      if (isPure) st.pureCount += 1;
+      saveStats(st);
+
+      document.getElementById('debriefHeadline').textContent = isPure ? 'Mükəmməl Pure Lock-In!' : 'Fokus Bloku Tamamlandı!';
+      document.getElementById('debriefGoalEcho').textContent = document.getElementById('activeGoalText').textContent;
+      document.getElementById('telMinutes').textContent = minsDone + ' dəq';
+      document.getElementById('telTabBreaks').textContent = tabBreaks;
+      document.getElementById('telShield').textContent = isPure ? 'Pure 🔒' : 'Qırıldı ⚠️';
+
+      const revealBox = document.getElementById('parkedRevealBox');
+      const revealList = document.getElementById('parkedRevealList');
+      revealList.innerHTML = '';
+      if (parkedThoughts.length > 0) {
+        revealBox.style.display = 'block';
+        parkedThoughts.forEach((t, i) => {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.textContent = `${i + 1}. ${t}`;
+          const btn = document.createElement('button');
+          btn.className = 'chip';
+          btn.textContent = '✓';
+          btn.onclick = () => li.remove();
+          li.appendChild(span);
+          li.appendChild(btn);
+          revealList.appendChild(li);
+        });
+      } else {
+        revealBox.style.display = 'none';
+      }
+
+      document.getElementById('nsdrTimer').textContent = '05:00';
+      document.getElementById('nsdrStartBtn').disabled = false;
+      switchView('viewDebrief', '');
+    }
+
+    function startNsdr(sec) {
+      clearInterval(nsdrInterval);
+      let left = sec;
+      playChime(432, 0.5);
+      const disp = document.getElementById('nsdrTimer');
+      function update() {
+        const m = String(Math.floor(left / 60)).padStart(2, '0');
+        const s = String(left % 60).padStart(2, '0');
+        disp.textContent = `${m}:${s}`;
+        if (left <= 0) {
+          clearInterval(nsdrInterval);
+          playChime(528, 0.7);
+          return;
+        }
+        left--;
+      }
+      update();
+      nsdrInterval = setInterval(update, 1000);
+    }
+
+    function backToLaunchpad() {
+      clearInterval(nsdrInterval);
+      switchView('viewLaunch', '');
+    }
+
+    // ─── KEYBOARD SHORTCUTS ───
+    document.addEventListener('keydown', e => {
+      if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+      if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if ((e.ctrlKey || e.metaKey) && e.code === 'Space' && document.getElementById('viewFocus').classList.contains('active')) {
+        e.preventDefault();
+        document.getElementById('parkInput').focus();
+      }
+    });
+  </script>
+</body>
+</html>

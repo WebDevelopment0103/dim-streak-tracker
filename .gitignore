@@ -1,0 +1,7 @@
+node_modules/
+freeform-android/.gradle/
+freeform-android/build/
+freeform-android/app/build/
+freeform-android/local.properties
+.DS_Store
+Thumbs.db

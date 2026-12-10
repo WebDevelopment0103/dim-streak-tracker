@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="az" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İngilis Dili Qrammatika Konspekti — DİM</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            matte: '#0a0a0c',
+            card: '#141417',
+            cardHover: '#19191d',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+      background-color: #0a0a0c;
+      color: #f5f5f7;
+    }
+    body {
+      background-color: #0a0a0c;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272c;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3a3a42;
+    }
+    /* Hide scrollbar for horizontal filter strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none !important;
+      scrollbar-width: none !important;
+    }
+    /* Scroll reveal transition */
+    .reveal-card {
+      opacity: 0;
+      transform: translateY(24px) scale(0.99);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .reveal-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    /* Glassmorphism header */
+    .apple-glass {
+      background: rgba(14, 14, 18, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    /* Active Recall blur mode */
+    body.hide-examples .example-content {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.25s ease;
+    }
+    body.hide-examples .example-box:hover .example-content {
+      filter: blur(0px);
+    }
+    /* Trap highlight mode */
+    body.focus-traps .standard-rule-block {
+      opacity: 0.42;
+      transition: opacity 0.3s ease;
+    }
+    body.focus-traps .trap-block {
+      transform: scale(1.01);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45);
+    }
+    /* Drag and drop */
+    .reveal-card.dragging {
+      opacity: 0.45 !important;
+      transform: scale(0.98) !important;
+      border-style: dashed !important;
+    }
+    .reveal-card.drag-over {
+      border-color: rgba(129, 140, 248, 0.85) !important;
+      box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.35), 0 16px 36px rgba(0, 0, 0, 0.5) !important;
+      transform: translateY(-2px);
+    }
+    .drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="bg-matte text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Sticky Glass Header -->
+  <header class="sticky top-0 z-40 apple-glass border-b border-white/[0.08]">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-3.5">
+      <!-- Top Row: Title + Quick Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+        <!-- Mobile top mini-bar: Back + Sync (hidden on sm+, shown inline on sm+) -->
+        <div class="flex items-center justify-between sm:hidden">
+          <a href="index.html" class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-semibold text-zinc-200 transition flex items-center gap-1.5">
+            <span>←</span>
+            <span>Tracker</span>
+          </a>
+          <span id="syncStatusBadgeMobile" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] border border-white/[0.1] text-zinc-400">💾 Lokal</span>
+        </div>
+
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="index.html" class="hidden sm:flex px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-semibold text-zinc-200 transition items-center gap-1.5 shrink-0">
+            <span>←</span>
+            <span>Tracker</span>
+          </a>
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500/25 to-violet-500/25 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-sm shadow-inner shrink-0">
+            DİM
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white truncate">
+                İngilis Dili Qrammatika Konspekti
+              </h1>
+              <span id="syncStatusBadge" class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.06] border border-white/[0.1] text-zinc-400">💾 Lokal</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-zinc-400 truncate">11-ci sinif buraxılış · Sürüşdür, sırala, Firebase-də saxla</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex items-center gap-2">
+          <button id="btnToggleExamples" type="button"
+            class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 transition flex items-center justify-center gap-1.5">
+            <span id="eyeIcon">👁️</span>
+            <span id="toggleExamplesLabel">Nümunələri Gizlət</span>
+          </button>
+
+          <button id="btnFocusTraps" type="button"
+            class="px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/25 text-amber-300 transition flex items-center justify-center gap-1.5">
+            <span>⚠️</span>
+            <span id="focusTrapsLabel">İmtahan Tələləri</span>
+          </button>
+
+          <button id="btnOpenModal" type="button"
+            class="col-span-2 sm:col-span-1 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-black hover:bg-zinc-200 transition shadow-sm flex items-center justify-center gap-1">
+            <span>+</span>
+            <span>Yeni Qayda / Mövzu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Second Row: Topic Filter Pills + Search + Backup -->
+      <div class="mt-3 pt-3 border-t border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Topic Filter Pills -->
+        <div id="topicPillsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Search & JSON Backup -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 md:w-64">
+            <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input id="searchInput" type="text" placeholder="Qayda, söz və ya nümunə axtar..."
+              class="w-full pl-8 pr-7 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.08] transition" />
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 text-xs">✕</button>
+          </div>
+
+          <button id="btnExportJson" type="button" title="JSON nüsxəsini yüklə"
+            class="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 transition" aria-label="Export JSON">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+          </button>
+
+          <label title="JSON faylından yüklə"
+            class="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 transition cursor-pointer" aria-label="Import JSON">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Vertical Bento Canvas -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+    <!-- Overview Banner -->
+    <div class="mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#16161c] via-[#131317] to-[#0f0f12] border border-white/[0.08] p-4 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-400/20 text-indigo-300 text-xs font-medium mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+          <span id="activeTopicBadge">Aktiv Bölmə: Noun (İsim) — 100% Əhatə</span>
+        </div>
+        <h2 class="text-lg sm:text-2xl font-bold text-white tracking-tight">
+          Aşağı sürüşdürərək bütün bölmələri sıra ilə təkrarla
+        </h2>
+        <p class="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+          Hər kart bir qrammatik kateqoriyanı əhatə edir. Aktiv xatırlama üçün yuxarıdan <span class="text-zinc-200 font-medium">"Nümunələri Gizlət"</span> düyməsini sıxıb özünü yoxlaya, üzərinə gəldikdə cavabları aça bilərsən.
+        </p>
+      </div>
+      <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0 bg-black/30 px-4 py-3 rounded-2xl border border-white/[0.06]">
+        <span class="text-2xl font-bold text-white" id="visibleCardsCount">8</span>
+        <span class="text-xs text-zinc-400">aktiv qayda kartı</span>
+      </div>
+    </div>
+
+    <!-- Cards Stack Container -->
+    <div id="cardsContainer" class="space-y-6">
+      <!-- Cards rendered dynamically by JS -->
+    </div>
+
+    <!-- Future Topics Placeholder Roadmap Footer -->
+    <section class="mt-12 rounded-3xl bg-[#111114] border border-dashed border-white/[0.1] p-6 sm:p-8 text-center">
+      <p class="text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-2">Həftəlik Artım Planı</p>
+      <h3 class="text-lg font-semibold text-zinc-200">Növbəti həftələrdə əlavə olunacaq mövzular</h3>
+      <p class="text-xs sm:text-sm text-zinc-400 mt-1 max-w-xl mx-auto">
+        İstənilən vaxt yuxarıdakı <span class="text-white font-medium">"+ Yeni Qayda / Mövzu"</span> düyməsi ilə növbəti həftənin mövzularını (Article, Pronoun, Tenses, Passive Voice, Modal Verbs) buraya əlavə edə bilərsən.
+      </p>
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
+        <span class="px-3 py-1 rounded-full text-xs bg-white/[0.04] border border-white/[0.07] text-zinc-400">2. Article (Artikl)</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-white/[0.04] border border-white/[0.07] text-zinc-400">3. Pronoun (Əvəzlik)</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-white/[0.04] border border-white/[0.07] text-zinc-400">4. Adjective & Adverb</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-white/[0.04] border border-white/[0.07] text-zinc-400">5. Tense Forms</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-white/[0.04] border border-white/[0.07] text-zinc-400">6. Passive Voice</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-white/[0.04] border border-white/[0.07] text-zinc-400">7. Modal Verbs</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div id="toastText" class="px-4 py-2.5 rounded-2xl bg-zinc-900/95 border border-white/15 text-xs font-medium text-white shadow-2xl backdrop-blur-md">
+      Bildiriş
+    </div>
+  </div>
+
+  <!-- Add / Edit Rule Modal -->
+  <div id="ruleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-2.5 sm:p-4">
+    <div class="w-full max-w-2xl rounded-2xl sm:rounded-3xl bg-[#141418] border border-white/[0.12] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+      <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.08] flex items-center justify-between gap-2">
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold text-white">Yeni Qayda Kartı Əlavə Et</h3>
+          <p class="text-xs text-zinc-400">Yeni mövzu və ya mövcud bölməyə əlavə kart yaradın (avtomatik yadda saxlanılır)</p>
+        </div>
+        <button id="btnCloseModal" type="button" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <form id="ruleForm" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="editCardId" value="" />
+
+        <!-- Quick AI Fill Bar -->
+        <div id="aiFillRow" class="rounded-2xl bg-indigo-500/[0.08] border border-indigo-400/25 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input id="aiRuleTopicInput" type="text" placeholder="✨ AI Köməkçisi: Mövzu adı yaz (məs: Modal Verbs: must / have to)..."
+            class="flex-1 px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.1] text-xs text-white focus:outline-none focus:border-indigo-400" />
+          <button id="btnAiFillRule" type="button" onclick="aiFillRuleForm()"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white transition shrink-0">
+            🤖 AI ilə Doldur
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Əsas Mövzu (Topic)</label>
+            <input id="inputTopic" type="text" required list="topicSuggestions" placeholder="Məs: Noun, Article, Pronoun..."
+              class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400" />
+            <datalist id="topicSuggestions">
+              <option value="Noun"></option>
+              <option value="Article"></option>
+              <option value="Pronoun"></option>
+              <option value="Adjective & Adverb"></option>
+              <option value="Tenses"></option>
+              <option value="Passive Voice"></option>
+              <option value="Modal Verbs"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Kart Rəngi (Apple Accent)</label>
+            <select id="inputAccent"
+              class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400">
+              <option value="indigo">Indigo (Bənövşəyi-Göy)</option>
+              <option value="emerald">Emerald (Zümrüd Yaşıl)</option>
+              <option value="cyan">Cyan (Firuzəyi)</option>
+              <option value="amber">Amber (Kəhrəba Sarı)</option>
+              <option value="violet">Violet (Bənövşəyi)</option>
+              <option value="rose">Rose (Çəhrayı-Qırmızı)</option>
+              <option value="orange">Orange (Narıncı)</option>
+              <option value="sky">Sky (Açıq Göy)</option>
+            </select>
+          </div>
+
+          <div id="positionSelectWrap">
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Yerləşdirmə (Sıra)</label>
+            <select id="inputPosition"
+              class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400">
+              <option value="end">Ən sona əlavə et</option>
+              <option value="start">Ən başa əlavə et</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Kart Başlığı (Azərbaycanca)</label>
+            <input id="inputTitleAz" type="text" required placeholder="Məs: Qeyri-müəyyən Artikl (a / an)"
+              class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">İngiliscə Alt-başlıq</label>
+            <input id="inputTitleEn" type="text" required placeholder="Məs: Indefinite Article Rules"
+              class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-300 mb-1.5">Açar Sözlər / İstisna Siyahısı (vergüllə ayırın)</label>
+          <input id="inputKeywords" type="text" placeholder="Məs: advice, information, news, progress, equipment"
+            class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-300 mb-1.5">Əsas Qayda İzahı</label>
+          <textarea id="inputRuleText" rows="3" required placeholder="Qaydanın məntiqini və istisnalarını aydın şəkildə yazın..."
+            class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-amber-300 mb-1.5">⚠️ İmtahan Tələsi (DİM Trap)</label>
+          <textarea id="inputTrapText" rows="2" placeholder="İmtahanda ən çox çaşdırılan məqamı qeyd edin..."
+            class="w-full px-3.5 py-2 rounded-xl bg-amber-500/[0.06] border border-amber-400/25 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-300 mb-1.5">Nümunələr (Hər sətrə bir nümunə: ✅ düzgün / ❌ səhv)</label>
+          <textarea id="inputExamples" rows="3" required placeholder="✅ The information is accurate. — Məlumat dəqiqdir.&#10;❌ The informations are accurate."
+            class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-3">
+          <button id="btnResetDefault" type="button" class="text-xs text-zinc-500 hover:text-rose-400 transition">
+            İlkin bazanı bərpa et
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-full text-xs font-medium bg-white/[0.06] hover:bg-white/[0.1] text-zinc-300">
+              Ləğv et
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-white text-black hover:bg-zinc-200 transition">
+              Yadda Saxla
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Apple-inspired muted color themes for cards
+    const ACCENT_THEMES = {
+      indigo: {
+        badgeBg: 'bg-indigo-500/15',
+        badgeText: 'text-indigo-300',
+        badgeBorder: 'border-indigo-400/30',
+        cardBorder: 'border-indigo-500/20 hover:border-indigo-400/45',
+        glow: 'from-indigo-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-indigo-500/10 border-indigo-400/20 text-indigo-200',
+        numberBg: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30'
+      },
+      emerald: {
+        badgeBg: 'bg-emerald-500/15',
+        badgeText: 'text-emerald-300',
+        badgeBorder: 'border-emerald-400/30',
+        cardBorder: 'border-emerald-500/20 hover:border-emerald-400/45',
+        glow: 'from-emerald-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-emerald-500/10 border-emerald-400/20 text-emerald-200',
+        numberBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+      },
+      cyan: {
+        badgeBg: 'bg-cyan-500/15',
+        badgeText: 'text-cyan-300',
+        badgeBorder: 'border-cyan-400/30',
+        cardBorder: 'border-cyan-500/20 hover:border-cyan-400/45',
+        glow: 'from-cyan-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-cyan-500/10 border-cyan-400/20 text-cyan-200',
+        numberBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30'
+      },
+      amber: {
+        badgeBg: 'bg-amber-500/15',
+        badgeText: 'text-amber-300',
+        badgeBorder: 'border-amber-400/30',
+        cardBorder: 'border-amber-500/20 hover:border-amber-400/45',
+        glow: 'from-amber-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-amber-500/10 border-amber-400/20 text-amber-200',
+        numberBg: 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+      },
+      violet: {
+        badgeBg: 'bg-violet-500/15',
+        badgeText: 'text-violet-300',
+        badgeBorder: 'border-violet-400/30',
+        cardBorder: 'border-violet-500/20 hover:border-violet-400/45',
+        glow: 'from-violet-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-violet-500/10 border-violet-400/20 text-violet-200',
+        numberBg: 'bg-violet-500/20 text-violet-300 border-violet-400/30'
+      },
+      rose: {
+        badgeBg: 'bg-rose-500/15',
+        badgeText: 'text-rose-300',
+        badgeBorder: 'border-rose-400/30',
+        cardBorder: 'border-rose-500/20 hover:border-rose-400/45',
+        glow: 'from-rose-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-rose-500/10 border-rose-400/20 text-rose-200',
+        numberBg: 'bg-rose-500/20 text-rose-300 border-rose-400/30'
+      },
+      orange: {
+        badgeBg: 'bg-orange-500/15',
+        badgeText: 'text-orange-300',
+        badgeBorder: 'border-orange-400/30',
+        cardBorder: 'border-orange-500/20 hover:border-orange-400/45',
+        glow: 'from-orange-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-orange-500/10 border-orange-400/20 text-orange-200',
+        numberBg: 'bg-orange-500/20 text-orange-300 border-orange-400/30'
+      },
+      sky: {
+        badgeBg: 'bg-sky-500/15',
+        badgeText: 'text-sky-300',
+        badgeBorder: 'border-sky-400/30',
+        cardBorder: 'border-sky-500/20 hover:border-sky-400/45',
+        glow: 'from-sky-500/[0.08] via-transparent to-transparent',
+        pillBg: 'bg-sky-500/10 border-sky-400/20 text-sky-200',
+        numberBg: 'bg-sky-500/20 text-sky-300 border-sky-400/30'
+      }
+    };
+
+    // Comprehensive DİM Noun Conspectus Dataset
+    const DEFAULT_CARDS = [
+      {
+        id: 'noun-1',
+        topic: 'Noun',
+        accent: 'indigo',
+        titleAz: 'Sayılmayan (Yalnız Tək) İsimlər',
+        titleEn: 'Uncountable Nouns & Meaning Shifts',
+        keywords: [
+          'advice', 'information', 'news', 'progress', 'knowledge', 'evidence',
+          'baggage / luggage', 'furniture', 'equipment', 'money', 'hair (ümumi)',
+          'work (fəaliyyət)', 'bread', 'soap', 'weather', 'traffic',
+          'accommodation', 'permission', 'behavior', 'research', 'damage',
+          'luck', 'chaos', 'scenery'
+        ],
+        sections: [
+          {
+            heading: 'Əsas Qayda və Hissəciklə Sayılma (Partitives)',
+            text: 'Bu isimlər heç vaxt qeyri-müəyyən artikl (a/an) və cəm şəkilçisi (-s) qəbul etmir; xəbəri həmişə təkdə (is / was / has) olur. Miqdar bildirmək üçün xüsusi hissəcik sözlərdən istifadə olunur: a piece of advice/information/news/furniture, two loaves of bread, a bar of soap/chocolate, a bit of luck, an item of equipment.'
+          },
+          {
+            heading: 'Məna Dəyişməsi: Həm Sayılan, Həm Sayılmayan Olanlar',
+            text: 'Bəzi isimlər artiklsız material/ümumi məna (sayılmayan), a/an və ya cəmdə isə konkret əşya/hadisə (sayılan) bildirir: hair (ümumi saç) vs a hair (bir tük); work (iş/fəaliyyət) vs a work / works (sənət əsəri); paper (kağız) vs a paper (qəzet/sənəd); glass (şüşə) vs a glass (stəkan); time (vaxt) vs times (dəfə); experience (təcrübə) vs an experience (baş verən hadisə); iron (dəmir) vs an iron (ütü); wood (taxta) vs woods (meşə); room (yer/boşluq) vs a room (otaq).'
+          }
+        ],
+        trap: 'DİM Tələsi: "news" sözü -s ilə bitsə də təkdir (The news IS good). "Many / few / several" sayılmayan isimlərlə işlənmir; əvəzində "much / little / a lot of / pieces of" işlənməlidir.',
+        examples: [
+          '✅ The new equipment in the laboratory WAS very expensive. (Avadanlıq təkdir)',
+          '❌ She gave me a valuable advice. → ✅ She gave me valuable advice / a piece of valuable advice.',
+          '✅ There is not much room left in the car. (room = yer/boşluq, sayılmır)',
+          '✅ Shakespeare’s works are read all over the world. (works = əsərlər, sayılır)'
+        ]
+      },
+      {
+        id: 'noun-2',
+        topic: 'Noun',
+        accent: 'emerald',
+        titleAz: 'Yalnız Cəm İsimlər',
+        titleEn: 'Pluralia Tantum (Paired & Inherent Plurals)',
+        keywords: [
+          'trousers', 'jeans', 'shorts', 'pants', 'pajamas',
+          'glasses / spectacles', 'scissors', 'pliers', 'binoculars', 'scales',
+          'police', 'people', 'cattle', 'poultry', 'goods', 'clothes',
+          'stairs', 'savings', 'surroundings', 'outskirts', 'contents',
+          'thanks', 'congratulations', 'wages', 'arms (silah)', 'customs (gömrük)'
+        ],
+        sections: [
+          {
+            heading: 'Qoşa Hissəli Əşyalar və Toplu-Cəm İsimlər',
+            text: 'İki simmetrik hissədən ibarət geyim və alətlər (trousers, scissors, glasses, binoculars) və leksik baxımdan cəm sayılan isimlər (police, cattle, goods, clothes, stairs, surroundings, outskirts) həmişə cəm xəbər (are / were / have) tələb edir.'
+          },
+          {
+            heading: '"A pair of..." Konstruksiyası',
+            text: 'Qoşa əşyaları saymaq üçün "a pair of..." işlədilir. Bu zaman cümlənin mübtədası "pair" sözü olur: "A pair of jeans IS..." (tək), "Two pairs of jeans ARE..." (cəm).'
+          }
+        ],
+        trap: 'DİM Tələsi: "The police" və "cattle" sözlərinə heç vaxt -s artırılmır ("polices", "cattles" səhvdir), lakin xəbəri mütləq cəm olur! Eynilə "A pair of scissors WERE..." yazmaq səhvdir — "pair" tək olduğu üçün "WAS" olmalıdır.',
+        examples: [
+          '✅ The police HAVE been searching the area since morning.',
+          '❌ My new glasses is broken. → ✅ My new glasses ARE broken.',
+          '✅ A pair of leather gloves WAS left on the bench. (pair = tək)',
+          '✅ The goods HAVE recently been sent to all branches.'
+        ]
+      },
+      {
+        id: 'noun-3',
+        topic: 'Noun',
+        accent: 'cyan',
+        titleAz: 'Tək və Cəmi Eyni Olan İsimlər',
+        titleEn: 'Zero Plural Nouns',
+        keywords: [
+          'sheep', 'deer', 'fish (fishes = növlər)', 'swine',
+          'aircraft', 'spacecraft', 'crossroads', 'headquarters',
+          'series', 'species', 'means (vasitə)'
+        ],
+        sections: [
+          {
+            heading: 'Forması Dəyişməyən İsimlər',
+            text: 'Bu isimlərin tək və cəm forması eynidir (sonuna -s qəbul etmir). "series, species, means, crossroads, headquarters" sözlərindəki -s hərfi sözün öz kökünə aiddir, cəm şəkilçisi deyil.'
+          },
+          {
+            heading: 'İmtahanda Tək və ya Cəm Olduğunu Necə Tapmalı?',
+            text: '1) Artikl varsa (a sheep, a means, an aircraft) → TƏKDİR. 2) İşarə əvəzlikləri: this/that → TƏK; these/those → CƏM. 3) Miqdar sözləri: one, each, every, a single → TƏK; many, several, few, both, all → CƏM.'
+          }
+        ],
+        trap: 'DİM Tələsi: "deers", "sheeps", "aircrafts", "specie" kimi formalar qrammatik cəhətdən mövcud deyil! Xüsusilə "Every means WAS tried" (tək) ilə "All means WERE tried" (cəm) fərqinə diqqət yetir.',
+        examples: [
+          '✅ This species IS endangered, whereas those species ARE protected.',
+          '✅ Several wild deer WERE spotted near the forest at dawn.',
+          '❌ We saw five deers and two sheeps. → ✅ We saw five deer and two sheep.',
+          '✅ Every possible means WAS used to solve the problem.'
+        ]
+      },
+      {
+        id: 'noun-4',
+        topic: 'Noun',
+        accent: 'amber',
+        titleAz: 'Kökdən Dəyişən və Yad Mənşəli Cəmlər',
+        titleEn: 'Irregular, -f/-fe, -o & Greek/Latin Plurals',
+        keywords: [
+          'man → men', 'woman → women', 'child → children', 'foot → feet',
+          'tooth → teeth', 'goose → geese', 'mouse → mice', 'louse → lice', 'ox → oxen',
+          'phenomenon → phenomena', 'criterion → criteria', 'datum → data',
+          'medium → media', 'bacterium → bacteria', 'curriculum → curricula',
+          'analysis → analyses', 'crisis → crises', 'thesis → theses',
+          'basis → bases', 'oasis → oases', 'radius → radii', 'cactus → cacti',
+          'index → indices', 'appendix → appendices'
+        ],
+        sections: [
+          {
+            heading: '-f / -fe və -o ilə Bitən İsimlər (İstisnalarla)',
+            text: '-f/-fe → -ves: wife→wives, knife→knives, leaf→leaves, wolf→wolves, thief→thieves, shelf→shelves, half→halves, life→lives, loaf→loaves. İSTİSNALAR (-s alır): roof→roofs, chief→chiefs, cliff→cliffs, belief→beliefs, safe→safes, handkerchief→handkerchiefs. | -o → -oes: potato→potatoes, tomato→tomatoes, hero→heroes, echo→echoes. İSTİSNALAR (-s alır): photo→photos, piano→pianos, radio→radios, video→videos, kilo→kilos, zoo→zoos.'
+          },
+          {
+            heading: 'Yunan və Latın Mənşəli Cəmlər (DİM Favoritləri)',
+            text: 'Sonu -on / -um ilə bitənlər -a olur (phenomenon→phenomena, criterion→criteria, datum→data, medium→media, bacterium→bacteria). Sonu -is ilə bitənlər -es olur (analysis→analyses, crisis→crises, thesis→theses, basis→bases, oasis→oases).'
+          }
+        ],
+        trap: 'DİM Tələsi: "criterions", "phenomenons", "datas", "childrens", "rooves", "photoes" kimi uydurma formalar testlərdə ən klassik tələlərdir. "Criteria" və "phenomena" artıq CƏMDİR (these criteria WERE).',
+        examples: [
+          '✅ All the new criteria for evaluating candidates WERE clearly stated.',
+          '✅ Several strange phenomena WERE observed during the eclipse.',
+          '✅ Strong winds blew the leaves off the roofs. (leaf→leaves, roof→roofs)',
+          '❌ Two crisis happened last year. → ✅ Two crises happened last year.'
+        ]
+      },
+      {
+        id: 'noun-5',
+        topic: 'Noun',
+        accent: 'violet',
+        titleAz: 'Toplu İsimlər və İki Cəm Forması Olanlar',
+        titleEn: 'Collective Nouns, Dual Plurals & -ics Nouns',
+        keywords: [
+          'team', 'committee', 'jury', 'family', 'audience', 'staff',
+          'crew', 'government', 'crowd', 'class', 'flock', 'herd', 'pack',
+          'brothers / brethren', 'cloths / clothes', 'pennies / pence',
+          'people / peoples', 'physics', 'mathematics', 'economics',
+          'politics', 'athletics', 'billiards', 'measles', 'mumps'
+        ],
+        sections: [
+          {
+            heading: 'Toplu İsimlər (Collective Nouns)',
+            text: 'team, committee, jury, family, audience, staff, government, crew — bütöv bir vahid kimi hərəkət edirsə TƏK xəbər (The committee HAS decided), üzvlərinin ayrı-ayrı fərdi hərəkəti vurğulanırsa CƏM xəbər (The jury ARE divided in their opinions) alır. "A flock of birds / A group of students" birləşməsində isə baş söz (flock/group) tək olduğu üçün xəbər həmişə TƏK olur!'
+          },
+          {
+            heading: 'İki Fərqli Cəm Forması və Cəm Görünüşlü Təklər (-ics)',
+            text: 'İki cəm mənalılar: brother → brothers (doğma qardaşlar) / brethren (həmkarlar, dini qardaşlar); cloth → cloths (parçalar) / clothes (geyim); penny → pennies (ayrı qəpiklər) / pence (ümumi məbləğ); person → people (insanlar) / peoples (xalqlar). | Elm adları, oyunlar və xəstəliklər (-ics / -s): physics, mathematics, informatics, economics, politics, gymnastics, athletics, billiards, dominoes, measles, mumps — həmişə TƏK xəbər alır.'
+          }
+        ],
+        trap: 'DİM Tələsi: "A large flock of wild geese WAS migrating..." — cümlədə "geese" cəm olsa da, əsas mübtəda "a flock" (tək) olduğu üçün xəbər WAS olmalıdır!',
+        examples: [
+          '✅ A large flock of wild geese WAS migrating south earlier than usual.',
+          '✅ Physics IS one of the most important subjects for Group 1 applicants.',
+          '✅ She bought three soft cloths to clean the windows. (cloths = parçalar)',
+          '✅ Different peoples of the Caucasus have rich traditions. (peoples = xalqlar)'
+        ]
+      },
+      {
+        id: 'noun-6',
+        topic: 'Noun',
+        accent: 'rose',
+        titleAz: 'Mürəkkəb İsimlər və Sifət-İsim Birləşmələri',
+        titleEn: 'Compound Nouns & Hyphenated Modifiers',
+        keywords: [
+          'passers-by', 'brothers-in-law', 'mothers-in-law', 'lookers-on',
+          'editors-in-chief', 'commanders-in-chief', 'men drivers',
+          'women doctors', 'man-eaters', 'a three-hour drive',
+          'a five-star hotel', 'a ten-year-old boy'
+        ],
+        sections: [
+          {
+            heading: 'Mürəkkəb İsimlərin Cəmlənməsi',
+            text: '1) Defislə yazılan və sözönü olan mürəkkəb isimlərdə əsas məna daşıyan söz cəmlənir: brother-in-law → brothers-in-law, passer-by → passers-by, editor-in-chief → editors-in-chief. 2) İki isimdən ibarət olanlarda ikinci söz cəmlənir: tooth-brush → tooth-brushes, apple-tree → apple-trees, boyfriend → boyfriends. 3) Tərkibində "man / woman" olanlarda: əgər insanın cinsini/peşəsini bildirirsə HƏR İKİ tərəf cəmlənir (man driver → men drivers, woman doctor → women doctors); əgər "man/woman" obyektdirsə yalnız ikinci söz cəmlənir (man-eater → man-eaters).'
+          },
+          {
+            heading: 'Defisli Mürəkkəb Sifətlər (Sayı + İsim)',
+            text: 'İsmin qarşısında təyin (sifət) rolunda çıxış edən defisli birləşmələr HEÇ VAXT cəm şəkilçisi (-s) qəbul etmir: "a three-hour drive", "a five-star hotel", "a ten-year-old boy" (lakin xəbər yerində: "The boy is ten years old").'
+          }
+        ],
+        trap: 'DİM Tələsi: "passer-bys" və "brother-in-laws" qətiyyən səhvdir! Həmçinin "a two-weeks holiday" ❌ → ya "a two-week holiday" ✅ (sifət kimi -s almır), ya da "two weeks’ holiday" ✅ (yiyəlik halda apostrof ilə).',
+        examples: [
+          '✅ Several passers-by helped the injured driver near the station.',
+          '✅ Three women doctors were invited to the international conference.',
+          '❌ We stayed at a five-stars hotel. → ✅ We stayed at a five-star hotel.',
+          '✅ After a three-hour drive, we finally reached the coast.'
+        ]
+      },
+      {
+        id: 'noun-7',
+        topic: 'Noun',
+        accent: 'orange',
+        titleAz: 'Yiyəlik Hal (\'s / s\' / of)',
+        titleEn: 'Possessive Case & Exam Contraction Traps',
+        keywords: [
+          'Ramin\'s', 'James\'s / James\'', 'grandparents\'', 'children\'s',
+          'Ali and Leyla\'s', 'Ali\'s and Leyla\'s', 'the legs of the table',
+          'today\'s news', 'two weeks\' holiday', 'a kilometer\'s walk',
+          'at the baker\'s', 'at the dentist\'s', 'at my uncle\'s'
+        ],
+        sections: [
+          {
+            heading: 'Apostrof Qaydaları və Ortaq / Ayrı Sahiblik',
+            text: '1) Tək isimlərdə: \'s (Ramin\'s book, the child\'s toy). 2) Sonu -s ilə bitən qaydalı cəmlərdə yalnız apostrof: grandparents\' house, students\' essays. 3) Kökdən dəyişən cəmlərdə (-s ilə bitməyənlərdə): \'s (children\'s toys, men\'s clothes, women\'s rights, people\'s choice). 4) Ortaq sahiblikdə apostrof yalnız sonuncu ada artırılır: "Ali and Leyla\'s laptop" (ikisinin bir ortaq noutbuku). Ayrı-ayrı sahiblikdə hər iki ada artırılır: "Ali\'s and Leyla\'s laptops" (hərəsinin öz noutbuku).'
+          },
+          {
+            heading: 'Cansız Əşyalar ("of") vs \'s İstisnaları və Obyekt Buraxılması',
+            text: 'Cansız əşyalar üçün adətən "of" işlədilir: the legs of the table, the roof of the house. İSTİSNALAR (\'s alır): zaman və məsafə (today\'s newspaper, five minutes\' break, a kilometer\'s walk), ölkə/şəhər/planetlər (Azerbaijan\'s nature, Baku\'s streets, the sun\'s rays), təşkilatlar və gəmilər. | Yer/obyekt buraxılması: at the baker\'s (çörəkçidə), at the dentist\'s (diş həkimində), at Ramin\'s (Ramingildə).'
+          }
+        ],
+        trap: 'DİM Tələsi: Cümlədəki "\'s" həmişə yiyəlik hal deyil! "Ali\'s got a car" (= has got), "Ali\'s very tired" (= is tired), "Ali\'s arrived" (= has arrived) cümlələrində "\'s" köməkçi felin qısaldılmasıdır. Yiyəlik hal olması üçün özündən sonra İSİM gəlməlidir ("Ali\'s new car").',
+        examples: [
+          '✅ Both Kamran’s and Aysel’s laptops were left in the room. (2 ayrı noutbuk)',
+          '✅ This is Nigar and Farid’s joint project. (1 ortaq layihə)',
+          '✅ Our grandparents’ house is a ten-minute walk from here.',
+          '❌ "Ramin’s watching TV" yiyəlik hal deyil (= Ramin IS watching TV).'
+        ]
+      },
+      {
+        id: 'noun-8',
+        topic: 'Noun',
+        accent: 'sky',
+        titleAz: 'İsim Düzəldən Şəkilçilər və Uzlaşma Tələləri',
+        titleEn: 'Noun Suffixes & Subject-Verb Agreement',
+        keywords: [
+          '-tion / -sion', '-ment', '-ness', '-ity', '-ance / -ence',
+          '-ship', '-hood', '-dom', '-th',
+          'A number of + Plural', 'The number of + Singular',
+          'The box of apples IS...'
+        ],
+        sections: [
+          {
+            heading: 'Əsas İsim Düzəldən Şəkilçilər (Word Formation)',
+            text: '-tion/-sion (decision, education, permission), -ment (development, agreement, equipment), -ness (kindness, happiness, darkness), -ity (ability, reality, responsibility), -ance/-ence (importance, difference, confidence), -ship (friendship, leadership, citizenship), -hood (childhood, neighborhood), -dom (freedom, wisdom, kingdom), -th (length, strength, truth, youth, growth).'
+          },
+          {
+            heading: 'Sözönülü Birləşmələrdə və "Number of" Uzlaşması',
+            text: 'Mübtəda sözönülü ifadə ilə genişlənəndə xəbər sözönüdən ƏVVƏLKİ baş sözlə uzlaşır: "The box of apples IS heavy" (box = tək), "The quality of these products IS high" (quality = tək). | Qızıl Qayda: "A number of + cəm isim + CƏM XƏBƏR" (bir sıra...), lakin "The number of + cəm isim + TƏK XƏBƏR" (...-ın sayı).'
+          }
+        ],
+        trap: 'DİM Tələsi: "The number of students in our class ARE 25" ❌ → Səhvdir! "The number" (sayı) tək olduğu üçün "IS 25" ✅ olmalıdır.',
+        examples: [
+          '✅ A number of students WERE absent yesterday. (Bir sıra tələbələr = Cəm)',
+          '✅ The number of students in the hall IS increasing. (Tələbələrin sayı = Tək)',
+          '✅ The quality of these imported goods IS guaranteed. (quality = tək)',
+          '✅ True friendship and wisdom require patience. (-ship, -dom şəkilçiləri)'
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'dim_grammar_conspectus_v1';
+
+    // State
+    let cards = [];
+    let activeTopic = 'All';
+    let searchQuery = '';
+    let hideExamples = false;
+    let focusTraps = false;
+    let draggedCardId = null;
+
+    // Firebase Sync Globals
+    let db = null, fbAuth = null, currentUser = null, unsubFS = null;
+    function setSyncBadge(status) {
+      const desktopBadge = document.getElementById('syncStatusBadge');
+      const mobileBadge = document.getElementById('syncStatusBadgeMobile');
+      [desktopBadge, mobileBadge].forEach((badge, i) => {
+        if (!badge) return;
+        const vis = i === 0 ? 'hidden sm:inline-flex' : 'inline-flex';
+        if (status === 'synced') {
+          badge.textContent = '☁️ Firebase';
+          badge.className = `${vis} px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 border border-emerald-400/30 text-emerald-300`;
+        } else if (status === 'pending') {
+          badge.textContent = '⏳ Sinxronlanır...';
+          badge.className = `${vis} px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 border border-amber-400/30 text-amber-300`;
+        } else {
+          badge.textContent = '💾 Lokal';
+          badge.className = `${vis} px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.06] border border-white/[0.1] text-zinc-400`;
+        }
+      });
+    }
+
+    function conspectDocRef() {
+      return db.collection('users').doc(currentUser.uid).collection('dim').doc('englishConspect');
+    }
+
+    async function saveToFirestore() {
+      if (!currentUser || !db) return;
+      try {
+        setSyncBadge('pending');
+        await conspectDocRef().set({
+          cards: cards,
+          updatedAt: Date.now()
+        });
+        setSyncBadge('synced');
+      } catch (e) {
+        console.error('Firestore conspect save:', e);
+        setSyncBadge('local');
+      }
+    }
+
+    function initFirebaseSync() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem('dimFirebaseConfig'));
+        if (!cfg) return;
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
+        db = firebase.firestore();
+        fbAuth = firebase.auth();
+        fbAuth.onAuthStateChanged(async (user) => {
+          if (user) {
+            currentUser = user;
+            try {
+              const snap = await conspectDocRef().get();
+              if (snap.exists) {
+                const data = snap.data();
+                if (Array.isArray(data.cards) && data.cards.length > 0) {
+                  cards = data.cards;
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+                }
+                renderTopicPills();
+                renderCards();
+              } else {
+                await saveToFirestore();
+              }
+              setSyncBadge('synced');
+              if (unsubFS) unsubFS();
+              unsubFS = conspectDocRef().onSnapshot((s) => {
+                if (s.exists && !s.metadata.hasPendingWrites) {
+                  const d = s.data();
+                  if (Array.isArray(d.cards) && d.cards.length > 0) {
+                    cards = d.cards;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+                  }
+                  renderTopicPills();
+                  renderCards();
+                }
+              });
+            } catch (err) { console.warn('Conspect FS load:', err); }
+          } else {
+            currentUser = null;
+            setSyncBadge('local');
+          }
+        });
+      } catch (e) { console.warn('Conspect Firebase init:', e); }
+    }
+
+    // DOM Elements
+    const cardsContainer = document.getElementById('cardsContainer');
+    const topicPillsContainer = document.getElementById('topicPillsContainer');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const visibleCardsCount = document.getElementById('visibleCardsCount');
+    const activeTopicBadge = document.getElementById('activeTopicBadge');
+
+    const btnToggleExamples = document.getElementById('btnToggleExamples');
+    const toggleExamplesLabel = document.getElementById('toggleExamplesLabel');
+    const btnFocusTraps = document.getElementById('btnFocusTraps');
+    const focusTrapsLabel = document.getElementById('focusTrapsLabel');
+
+    const ruleModal = document.getElementById('ruleModal');
+    const ruleForm = document.getElementById('ruleForm');
+    const btnOpenModal = document.getElementById('btnOpenModal');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const btnCancelModal = document.getElementById('btnCancelModal');
+    const btnResetDefault = document.getElementById('btnResetDefault');
+    const btnExportJson = document.getElementById('btnExportJson');
+    const inputImportJson = document.getElementById('inputImportJson');
+
+    // Initialize Data
+    function loadCards() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            cards = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('LocalStorage oxuma xətası:', e);
+      }
+      cards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
+      saveCards(false);
+    }
+
+    function saveCards(syncRemote = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+        if (syncRemote) saveToFirestore();
+      } catch (e) {
+        console.error('LocalStorage yazma xətası:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-3');
+      }, 2800);
+    }
+
+    // Render Topic Filter Pills
+    function renderTopicPills() {
+      const existingTopics = Array.from(new Set(cards.map(c => c.topic)));
+      const futurePlaceholders = ['Article', 'Pronoun', 'Tenses', 'Passive Voice', 'Modal Verbs'];
+      const allTabs = ['All', ...existingTopics];
+
+      topicPillsContainer.innerHTML = '';
+
+      allTabs.forEach(topic => {
+        const isActive = activeTopic === topic;
+        const count = topic === 'All' ? cards.length : cards.filter(c => c.topic === topic).length;
+        const label = topic === 'All' ? `Hamısı (${count})` : `${topic} (${count})`;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-black shadow-sm shrink-0 transition'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.06] shrink-0 transition';
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          activeTopic = topic;
+          renderTopicPills();
+          renderCards();
+        });
+        topicPillsContainer.appendChild(btn);
+      });
+
+      // Add subtle quick-add pills for upcoming topics not yet created
+      futurePlaceholders.forEach(ft => {
+        if (!existingTopics.includes(ft)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = `${ft} mövzusunu əlavə etmək üçün kliklə`;
+          btn.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-transparent hover:bg-white/[0.06] text-zinc-500 hover:text-zinc-300 border border-dashed border-white/[0.1] shrink-0 transition';
+          btn.textContent = `+ ${ft}`;
+          btn.addEventListener('click', () => openModalForNew(ft));
+          topicPillsContainer.appendChild(btn);
+        }
+      });
+    }
+
+    // Escape HTML safely
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Render Cards Stack
+    function renderCards() {
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = cards.filter(card => {
+        const topicMatch = activeTopic === 'All' || card.topic === activeTopic;
+        if (!topicMatch) return false;
+        if (!q) return true;
+
+        const haystack = [
+          card.topic,
+          card.titleAz,
+          card.titleEn,
+          ...(card.keywords || []),
+          ...(card.sections || []).map(s => `${s.heading} ${s.text}`),
+          card.trap || '',
+          ...(card.examples || [])
+        ].join(' ').toLowerCase();
+
+        return haystack.includes(q);
+      });
+
+      visibleCardsCount.textContent = filtered.length;
+      activeTopicBadge.textContent = activeTopic === 'All'
+        ? `Bütün Mövzular · ${filtered.length} kart göstərilir`
+        : `Aktiv Bölmə: ${activeTopic} · ${filtered.length} kart`;
+
+      if (filtered.length === 0) {
+        cardsContainer.innerHTML = `
+          <div class="rounded-3xl bg-[#141417] border border-white/[0.08] p-10 text-center">
+            <p class="text-base font-semibold text-zinc-200">Heç bir uyğun qayda tapılmadı</p>
+            <p class="text-xs text-zinc-400 mt-1">Axtarış sözünü dəyişin və ya yeni qayda əlavə edin.</p>
+          </div>
+        `;
+        return;
+      }
+
+      cardsContainer.innerHTML = filtered.map((card, idx) => {
+        const theme = ACCENT_THEMES[card.accent] || ACCENT_THEMES.indigo;
+        const numLabel = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
+
+        const keywordsHtml = (card.keywords && card.keywords.length > 0)
+          ? `<div class="mt-4 flex flex-wrap gap-1.5 standard-rule-block">
+              ${card.keywords.map(kw => `
+                <span class="px-2.5 py-1 rounded-xl text-xs font-medium border ${theme.pillBg}">
+                  ${escapeHtml(kw)}
+                </span>
+              `).join('')}
+            </div>`
+          : '';
+
+        const sectionsHtml = (card.sections || []).map(sec => `
+          <div class="mt-4 rounded-2xl bg-black/30 border border-white/[0.06] p-4 standard-rule-block">
+            <h4 class="text-xs sm:text-sm font-semibold text-white mb-1.5">${escapeHtml(sec.heading)}</h4>
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">${escapeHtml(sec.text)}</p>
+          </div>
+        `).join('');
+
+        const trapHtml = card.trap
+          ? `<div class="mt-4 rounded-2xl bg-amber-500/[0.08] border border-amber-400/25 p-4 trap-block transition-all">
+              <div class="flex items-start gap-2.5">
+                <span class="text-base leading-none mt-0.5">⚠️</span>
+                <p class="text-xs sm:text-sm text-amber-200/95 leading-relaxed font-medium">${escapeHtml(card.trap)}</p>
+              </div>
+            </div>`
+          : '';
+
+        const examplesHtml = (card.examples && card.examples.length > 0)
+          ? `<div class="mt-4 rounded-2xl bg-[#0c0c0f] border border-white/[0.07] p-4 example-box">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Nümunələr və Müqayisə</span>
+                <span class="text-[11px] text-zinc-500">Üzərinə gəldikdə açılır</span>
+              </div>
+              <ul class="space-y-2 example-content">
+                ${card.examples.map(ex => `
+                  <li class="text-xs sm:text-sm text-zinc-200 font-normal leading-relaxed pl-2 border-l-2 border-white/10">
+                    ${escapeHtml(ex)}
+                  </li>
+                `).join('')}
+              </ul>
+            </div>`
+          : '';
+
+        return `
+          <article draggable="true" ondragstart="onCardDragStart(event, '${escapeHtml(card.id)}')" ondragover="onCardDragOver(event)" ondragleave="onCardDragLeave(event)" ondrop="onCardDrop(event, '${escapeHtml(card.id)}')" ondragend="onCardDragEnd(event)" class="reveal-card relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#141417] border ${theme.cardBorder} p-4 sm:p-7 shadow-xl transition-all duration-300 break-words" data-id="${escapeHtml(card.id)}">
+            <!-- Subtle top-left Apple ambient gradient -->
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-br ${theme.glow}"></div>
+
+            <div class="relative z-10">
+              <!-- Card Header: Top Meta Row + Full-width Title -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="drag-handle p-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-zinc-500 hover:text-zinc-200 shrink-0" title="Sürüşdürüb yerini dəyiş">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+                      <circle cx="5" cy="3.5" r="1.2"/><circle cx="11" cy="3.5" r="1.2"/>
+                      <circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/>
+                      <circle cx="5" cy="12.5" r="1.2"/><circle cx="11" cy="12.5" r="1.2"/>
+                    </svg>
+                  </div>
+                  <div class="w-8 h-8 rounded-xl border ${theme.numberBg} flex items-center justify-center text-xs font-bold shrink-0">
+                    ${numLabel}
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder} truncate">
+                    ${escapeHtml(card.topic)}
+                  </span>
+                </div>
+
+                <!-- Controls: Move / Edit / Delete -->
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="moveCard('${escapeHtml(card.id)}', -1)" title="Yuxarı qaldır"
+                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition text-xs flex items-center justify-center">↑</button>
+                  <button type="button" onclick="moveCard('${escapeHtml(card.id)}', 1)" title="Aşağı sal"
+                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition text-xs flex items-center justify-center">↓</button>
+                  <button type="button" onclick="editCard('${escapeHtml(card.id)}')" title="Redaktə et"
+                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 112.97 2.97L7.5 18.79l-4 1 1-4L16.862 3.487z" />
+                    </svg>
+                  </button>
+                  <button type="button" onclick="deleteCard('${escapeHtml(card.id)}')" title="Sil"
+                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 transition flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-3">
+                <div class="text-xs text-zinc-400 font-medium">${escapeHtml(card.titleEn)}</div>
+                <h3 class="text-base sm:text-xl font-bold text-white tracking-tight mt-0.5 break-words">
+                  ${escapeHtml((card.titleAz || '').replace(/^\d+\.\s*/, ''))}
+                </h3>
+              </div>
+
+              ${keywordsHtml}
+              ${sectionsHtml}
+              ${trapHtml}
+              ${examplesHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      observeCards();
+    }
+
+    // IntersectionObserver for smooth Apple-like scroll reveal
+    function observeCards() {
+      const elements = document.querySelectorAll('.reveal-card');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+
+      elements.forEach(el => observer.observe(el));
+    }
+
+    // Drag-and-Drop Reordering + Up/Down + Learned Toggle
+    window.onCardDragStart = function(e, id) {
+      draggedCardId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      e.currentTarget.classList.add('dragging');
+    };
+    window.onCardDragOver = function(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const target = e.currentTarget;
+      if (target && target.dataset.id !== draggedCardId) {
+        target.classList.add('drag-over');
+      }
+    };
+    window.onCardDragLeave = function(e) {
+      e.currentTarget.classList.remove('drag-over');
+    };
+    window.onCardDrop = function(e, targetId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const srcId = draggedCardId || e.dataTransfer.getData('text/plain');
+      if (!srcId || srcId === targetId) return;
+      const fromIdx = cards.findIndex(c => c.id === srcId);
+      const toIdx = cards.findIndex(c => c.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = cards.splice(fromIdx, 1);
+      cards.splice(toIdx, 0, moved);
+      saveCards();
+      renderTopicPills();
+      renderCards();
+      showToast('↕️ Kartın yeri dəyişdirildi');
+    };
+    window.onCardDragEnd = function(e) {
+      draggedCardId = null;
+      document.querySelectorAll('.reveal-card').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    };
+
+    window.moveCard = function(id, dir) {
+      const idx = cards.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= cards.length) return;
+      const [moved] = cards.splice(idx, 1);
+      cards.splice(targetIdx, 0, moved);
+      saveCards();
+      renderCards();
+      showToast('↕️ Sıralama yeniləndi');
+    };
+
+    // AI Rule Autofill (using existing dimGeminiKey)
+    window.aiFillRuleForm = async function() {
+      const topicPrompt = (document.getElementById('aiRuleTopicInput').value || '').trim();
+      if (!topicPrompt) { showToast('⚠️ Əvvəlcə mövzu adı yazın'); return; }
+      const key = localStorage.getItem('dimGeminiKey') || '';
+      if (!key) { showToast('⚠️ Ayarlarda Gemini API Key yoxdur'); return; }
+
+      const btn = document.getElementById('btnAiFillRule');
+      btn.disabled = true;
+      btn.textContent = '⏳ Hazırlanır...';
+      try {
+        const sys = 'Sən Azərbaycan DİM 11-ci sinif buraxılış imtahanı üzrə ingilis dili qrammatika ekspertisən. Yalnız təmiz JSON qaytar (markdown ``` olmadan): {"topic":"...","titleAz":"...","titleEn":"...","keywords":"...","ruleText":"...","trapText":"...","examples":"..."}. examples sahəsində sətirlərlə ayrılmış ✅ düzgün və ❌ səhv nümunələr olsun.';
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sys }] },
+            contents: [{ role: 'user', parts: [{ text: `Mövzu: "${topicPrompt}". DİM formatında qısa, aydın qayda kartı hazırla.` }] }],
+            generationConfig: { temperature: 0.5, maxOutputTokens: 1200 }
+          })
+        });
+        if (!res.ok) throw new Error('API xətası: ' + res.status);
+        const data = await res.json();
+        let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        raw = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+        const parsed = JSON.parse(raw);
+        if (parsed.topic) document.getElementById('inputTopic').value = parsed.topic;
+        if (parsed.titleAz) document.getElementById('inputTitleAz').value = parsed.titleAz;
+        if (parsed.titleEn) document.getElementById('inputTitleEn').value = parsed.titleEn;
+        if (parsed.keywords) document.getElementById('inputKeywords').value = parsed.keywords;
+        if (parsed.ruleText) document.getElementById('inputRuleText').value = parsed.ruleText;
+        if (parsed.trapText) document.getElementById('inputTrapText').value = parsed.trapText;
+        if (parsed.examples) document.getElementById('inputExamples').value = Array.isArray(parsed.examples) ? parsed.examples.join('\n') : parsed.examples;
+        showToast('🤖 Qayda AI ilə dolduruldu! Yoxlayıb yadda saxla.');
+      } catch (e) {
+        showToast('❌ AI xətası: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🤖 AI ilə Doldur';
+      }
+    };
+
+    // Modal Handlers
+    function openModalForNew(prefillTopic = 'Noun') {
+      document.getElementById('modalTitle').textContent = 'Yeni Qayda Kartı Əlavə Et';
+      document.getElementById('editCardId').value = '';
+      document.getElementById('aiRuleTopicInput').value = '';
+      document.getElementById('aiFillRow').style.display = 'flex';
+      document.getElementById('positionSelectWrap').style.display = 'block';
+      document.getElementById('inputPosition').value = 'end';
+      document.getElementById('inputTopic').value = prefillTopic;
+      document.getElementById('inputAccent').value = 'indigo';
+      document.getElementById('inputTitleAz').value = '';
+      document.getElementById('inputTitleEn').value = '';
+      document.getElementById('inputKeywords').value = '';
+      document.getElementById('inputRuleText').value = '';
+      document.getElementById('inputTrapText').value = '';
+      document.getElementById('inputExamples').value = '';
+      ruleModal.classList.remove('hidden');
+      ruleModal.classList.add('flex');
+    }
+
+    window.editCard = function(id) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      document.getElementById('modalTitle').textContent = 'Qayda Kartını Redaktə Et';
+      document.getElementById('editCardId').value = card.id;
+      document.getElementById('aiFillRow').style.display = 'none';
+      document.getElementById('positionSelectWrap').style.display = 'none';
+      document.getElementById('inputTopic').value = card.topic;
+      document.getElementById('inputAccent').value = card.accent || 'indigo';
+      document.getElementById('inputTitleAz').value = card.titleAz;
+      document.getElementById('inputTitleEn').value = card.titleEn;
+      document.getElementById('inputKeywords').value = (card.keywords || []).join(', ');
+      document.getElementById('inputRuleText').value = (card.sections || []).map(s => `${s.heading}: ${s.text}`).join('\n\n');
+      document.getElementById('inputTrapText').value = card.trap || '';
+      document.getElementById('inputExamples').value = (card.examples || []).join('\n');
+      ruleModal.classList.remove('hidden');
+      ruleModal.classList.add('flex');
+    };
+
+    window.deleteCard = function(id) {
+      const idx = cards.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cards.splice(idx, 1);
+      saveCards();
+      renderTopicPills();
+      renderCards();
+      showToast('Kart silindi');
+    };
+
+    function closeModal() {
+      ruleModal.classList.add('hidden');
+      ruleModal.classList.remove('flex');
+    }
+
+    ruleForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editCardId').value;
+      const topic = document.getElementById('inputTopic').value.trim() || 'Noun';
+      const accent = document.getElementById('inputAccent').value;
+      const titleAz = document.getElementById('inputTitleAz').value.trim();
+      const titleEn = document.getElementById('inputTitleEn').value.trim();
+      const keywordsRaw = document.getElementById('inputKeywords').value.trim();
+      const ruleText = document.getElementById('inputRuleText').value.trim();
+      const trapText = document.getElementById('inputTrapText').value.trim();
+      const examplesRaw = document.getElementById('inputExamples').value.trim();
+
+      const keywords = keywordsRaw ? keywordsRaw.split(',').map(k => k.trim()).filter(Boolean) : [];
+      const examples = examplesRaw ? examplesRaw.split('\n').map(l => l.trim()).filter(Boolean) : [];
+
+      const newCardObj = {
+        id: editId || `custom-${Date.now()}`,
+        topic,
+        accent,
+        titleAz,
+        titleEn,
+        keywords,
+        sections: [{ heading: 'Qayda İzahı', text: ruleText }],
+        trap: trapText,
+        examples
+      };
+
+      if (editId) {
+        const idx = cards.findIndex(c => c.id === editId);
+        if (idx !== -1) cards[idx] = newCardObj;
+        showToast('Kart yeniləndi ✅');
+      } else {
+        const pos = document.getElementById('inputPosition')?.value || 'end';
+        if (pos === 'start') cards.unshift(newCardObj);
+        else cards.push(newCardObj);
+        activeTopic = topic;
+        showToast('Yeni qayda kartı əlavə edildi ✅');
+      }
+
+      saveCards();
+      renderTopicPills();
+      renderCards();
+      closeModal();
+    });
+
+    // Event Listeners
+    btnOpenModal.addEventListener('click', () => openModalForNew(activeTopic === 'All' ? 'Noun' : activeTopic));
+    btnCloseModal.addEventListener('click', closeModal);
+    btnCancelModal.addEventListener('click', closeModal);
+    ruleModal.addEventListener('click', (e) => {
+      if (e.target === ruleModal) closeModal();
+    });
+
+    btnResetDefault.addEventListener('click', () => {
+      cards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
+      activeTopic = 'All';
+      saveCards();
+      renderTopicPills();
+      renderCards();
+      closeModal();
+      showToast('İlkin Noun konspekti bərpa edildi');
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderCards();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderCards();
+    });
+
+    btnToggleExamples.addEventListener('click', () => {
+      hideExamples = !hideExamples;
+      document.body.classList.toggle('hide-examples', hideExamples);
+      toggleExamplesLabel.textContent = hideExamples ? 'Nümunələri Göstər' : 'Nümunələri Gizlət';
+      btnToggleExamples.classList.toggle('bg-indigo-500/20', hideExamples);
+      btnToggleExamples.classList.toggle('text-indigo-200', hideExamples);
+    });
+
+    btnFocusTraps.addEventListener('click', () => {
+      focusTraps = !focusTraps;
+      document.body.classList.toggle('focus-traps', focusTraps);
+      focusTrapsLabel.textContent = focusTraps ? 'Bütün Mətni Göstər' : 'İmtahan Tələləri';
+      btnFocusTraps.classList.toggle('bg-amber-500/25', focusTraps);
+    });
+
+    // Export / Import JSON Backup
+    btnExportJson.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dim_ingilis_dili_konspekt.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Konspekt JSON faylı kimi yükləndi');
+    });
+
+    inputImportJson.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (Array.isArray(imported) && imported.length > 0) {
+            cards = imported;
+            saveCards();
+            renderTopicPills();
+            renderCards();
+            showToast('Konspekt uğurla yükləndi ✅');
+          } else {
+            showToast('Fayl formatı uyğun deyil');
+          }
+        } catch (err) {
+          showToast('JSON oxuma xətası baş verdi');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCards();
+      renderTopicPills();
+      renderCards();
+      initFirebaseSync();
+    });
+  </script>
+</body>
+</html>
