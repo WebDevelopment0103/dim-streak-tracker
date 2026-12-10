@@ -10,7 +10,7 @@ data class PointPt(
 
 data class DrawItem(
     val id: String = java.util.UUID.randomUUID().toString(),
-    val type: String, // "pen" | "highlighter" | "line" | "arrow" | "rect" | "roundRect" | "circle" | "poly" | "text"
+    val type: String, // "pen" | "highlighter" | "line" | "arrow" | "rect" | "roundRect" | "circle" | "poly" | "text" | "image"
     val color: String = "#111111",
     val width: Float = 4f,
     val alpha: Float = 1f,
@@ -22,7 +22,8 @@ data class DrawItem(
     val points: List<PointPt> = emptyList(),
     val text: String = "",
     val boxWidth: Float = 220f,
-    val boxHeight: Float = 0f
+    val boxHeight: Float = 0f,
+    val src: String = ""
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -56,6 +57,9 @@ data class DrawItem(
             o.put("boxWidth", boxWidth.toDouble())
             if (boxHeight > 0f) o.put("boxHeight", boxHeight.toDouble())
         }
+        if (type == "image" && src.isNotEmpty()) {
+            o.put("src", src)
+        }
         return o
     }
 
@@ -83,7 +87,8 @@ data class DrawItem(
                 points = pts,
                 text = o.optString("text", ""),
                 boxWidth = o.optDouble("boxWidth", 220.0).toFloat(),
-                boxHeight = o.optDouble("boxHeight", 0.0).toFloat()
+                boxHeight = o.optDouble("boxHeight", 0.0).toFloat(),
+                src = o.optString("src", "")
             )
         }
 

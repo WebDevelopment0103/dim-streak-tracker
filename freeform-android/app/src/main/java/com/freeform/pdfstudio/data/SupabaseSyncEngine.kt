@@ -143,6 +143,58 @@ class SupabaseSyncEngine(
         }
     }
 
+    fun buildGoogleOAuthUrl(): String? {
+        val cfg = store.getSupabaseConfig()
+        if (!cfg.isConfigured) return null
+        val redirect = URLEncoder.encode("freeformpdf://auth", "UTF-8")
+        return "${cfg.url}/auth/v1/authorize?provider=google&redirect_to=$redirect"
+    }
+
+    suspend fun completeOAuthFromUri(uri: android.net.Uri): Result<SupabaseConfig> = withContext(Dispatchers.IO) {
+        val cfg = store.getSupabaseConfig()
+        if (!cfg.isConfigured) return@withContext Result.failure(IllegalStateException("Supabase sazlanmayıb"))
+        val fragment = uri.fragment.orEmpty().ifEmpty { uri.encodedQuery.orEmpty() }
+        val params = fragment.split("&").mapNotNull {
+            val idx = it.indexOf('=')
+            if (idx > 0) java.net.URLDecoder.decode(it.substring(0, idx), "UTF-8") to java.net.URLDecoder.decode(it.substring(idx + 1), "UTF-8")
+            else null
+        }.toMap()
+        val access = params["access_token"].orEmpty()
+        val refresh = params["refresh_token"].orEmpty()
+        if (access.isBlank()) {
+            return@withContext Result.failure(IllegalStateException(params["error_description"] ?: "Google giriş tamamlanmadı"))
+        }
+        val req = Request.Builder()
+            .url("${cfg.url}/auth/v1/user")
+            .addHeader("apikey", cfg.anonKey)
+            .addHeader("Authorization", "Bearer $access")
+            .get()
+            .build()
+        client.newCall(req).execute().use { res ->
+            if (!res.isSuccessful) return@withContext Result.failure(IllegalStateException("HTTP ${res.code}"))
+            val obj = JSONObject(res.body?.string().orEmpty())
+            val uid = obj.optString("id", "")
+            val mail = obj.optString("email", "")
+            if (uid.isBlank()) return@withContext Result.failure(IllegalStateException("İstifadəçi ID tapılmadı"))
+            val updated = cfg.copy(accessToken = access, refreshToken = refresh, userId = uid, userEmail = mail)
+            store.saveSupabaseConfig(updated)
+            Result.success(updated)
+        }
+    }
+
+    suspend fun downloadExternalPdfUrl(pdfUrl: String): Pair<String, ByteArray>? = withContext(Dispatchers.IO) {
+        val clean = pdfUrl.trim()
+        if (clean.isEmpty()) return@withContext null
+        val req = Request.Builder().url(clean).get().build()
+        client.newCall(req).execute().use { res ->
+            if (!res.isSuccessful) throw IllegalStateException("HTTP ${res.code}")
+            val bytes = res.body?.bytes() ?: return@withContext null
+            val rawName = clean.substringAfterLast('/').substringBefore('?').ifBlank { "document.pdf" }
+            val title = if (rawName.lowercase().endsWith(".pdf")) rawName else "$rawName.pdf"
+            title to bytes
+        }
+    }
+
     suspend fun uploadPdfIfNeeded(docKey: String, file: File): String = withContext(Dispatchers.IO) {
         val cfg = ensureFreshToken() ?: return@withContext ""
         if (!file.exists() || !isOnline()) return@withContext ""

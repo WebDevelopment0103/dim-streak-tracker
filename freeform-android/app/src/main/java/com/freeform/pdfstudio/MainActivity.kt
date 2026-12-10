@@ -1,8 +1,15 @@
 package com.freeform.pdfstudio
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.util.Base64
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -15,13 +22,17 @@ import androidx.compose.runtime.*
 import com.freeform.pdfstudio.data.LocalLibraryStore
 import com.freeform.pdfstudio.data.SupabaseSyncEngine
 import com.freeform.pdfstudio.model.DocMeta
+import com.freeform.pdfstudio.model.DrawItem
 import com.freeform.pdfstudio.model.PageDraft
 import com.freeform.pdfstudio.pdf.NativePdfEngine
+import com.freeform.pdfstudio.pdf.PdfSearchHit
 import com.freeform.pdfstudio.ui.LibraryScreen
 import com.freeform.pdfstudio.ui.WorkspaceScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     private lateinit var store: LocalLibraryStore
@@ -38,19 +49,25 @@ class MainActivity : ComponentActivity() {
     private var hasUnsavedOffline by mutableStateOf(false)
     private val dirtyPages = mutableSetOf<Int>()
     private var autoSaveJob: Job? = null
+    private var lastResumeSyncAt = 0L
+
+    private var searchHitsState by mutableStateOf<List<PdfSearchHit>>(emptyList())
+    private var isSearchingState by mutableStateOf(false)
+    private var searchJob: Job? = null
+    private var pendingImageTargetPage = 0
 
     private val appScope = kotlinx.coroutines.MainScope()
 
     private val openPdfLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            appScope.launch { importAndOpenPdfUri(uri) }
-        }
+        if (uri != null) appScope.launch { importAndOpenPdfUri(uri) }
+    }
+
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) appScope.launch { insertImageFromUri(uri, pendingImageTargetPage) }
     }
 
     private val exportPdfLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri != null) {
-            appScope.launch { performExportToUri(uri) }
-        }
+        if (uri != null) appScope.launch { performExportToUri(uri) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,11 +85,7 @@ class MainActivity : ComponentActivity() {
             if (sbCfgState.isSignedIn && syncEngine.isOnline()) {
                 runTwoWaySync(silent = true)
             }
-            intent?.data?.let { uri ->
-                if (intent.action == android.content.Intent.ACTION_VIEW) {
-                    importAndOpenPdfUri(uri)
-                }
-            }
+            handleIncomingIntent(intent)
         }
 
         setContent {
@@ -82,18 +95,28 @@ class MainActivity : ComponentActivity() {
                     appScope.launch { closeWorkspace(force = false) }
                 }
                 if (meta == null) {
+                    // Pass immutable .toList() snapshot so Compose ALWAYS detects updates immediately!
                     LibraryScreen(
-                        docs = docsState,
-                        categories = categoriesState,
+                        docs = docsState.toList(),
+                        categories = categoriesState.toList(),
                         sbConfig = sbCfgState,
                         isOnline = syncEngine.isOnline(),
                         isSyncing = isSyncingState,
                         onPickPdf = { openPdfLauncher.launch(arrayOf("application/pdf")) },
+                        onOpenUrlPdf = { url -> appScope.launch { openPdfFromExternalUrl(url) } },
                         onCreateBlank = { appScope.launch { createAndOpenBlankBoard() } },
                         onOpenDoc = { doc -> appScope.launch { openSavedDoc(doc) } },
                         onToggleFavorite = { doc ->
                             appScope.launch {
                                 val updated = doc.copy(favorite = !doc.favorite, updatedAt = System.currentTimeMillis())
+                                store.upsertDoc(updated)
+                                reloadLibrary()
+                                syncEngine.syncDocAndDirtyPages(updated, emptyList(), emptyList())
+                            }
+                        },
+                        onRenameDoc = { doc, newName ->
+                            appScope.launch {
+                                val updated = doc.copy(title = newName, updatedAt = System.currentTimeMillis())
                                 store.upsertDoc(updated)
                                 reloadLibrary()
                                 syncEngine.syncDocAndDirtyPages(updated, emptyList(), emptyList())
@@ -147,6 +170,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         },
+                        onAuthGoogle = {
+                            val url = syncEngine.buildGoogleOAuthUrl()
+                            if (url != null) {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }
+                        },
                         onSignOut = {
                             store.clearSupabaseSession()
                             sbCfgState = store.getSupabaseConfig()
@@ -156,11 +185,21 @@ class MainActivity : ComponentActivity() {
                 } else {
                     WorkspaceScreen(
                         title = meta.title,
+                        docSizeBytes = meta.sizeBytes,
                         isBlankMode = meta.isBlank,
                         isOnline = syncEngine.isOnline(),
                         pdfEngine = pdfEngine,
                         pages = activePages,
                         hasUnsavedOffline = hasUnsavedOffline,
+                        searchHits = searchHitsState,
+                        isSearching = isSearchingState,
+                        onSearchQuery = { q -> runPdfSearch(q) },
+                        onCopyPageText = { idx -> appScope.launch { copyCurrentPageText(idx) } },
+                        onPickImage = { idx ->
+                            pendingImageTargetPage = idx
+                            pickImageLauncher.launch("image/*")
+                        },
+                        onPrintPdf = { appScope.launch { printCurrentDoc() } },
                         onMarkDirty = { idx -> scheduleAutoSave(idx) },
                         onExportPdf = {
                             val cleanTitle = meta.title.removeSuffix(".pdf")
@@ -170,6 +209,37 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        appScope.launch { handleIncomingIntent(intent) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val now = System.currentTimeMillis()
+        if (activeMeta == null && sbCfgState.isSignedIn && syncEngine.isOnline() && (now - lastResumeSyncAt) > 12_000L) {
+            lastResumeSyncAt = now
+            appScope.launch { runTwoWaySync(silent = true) }
+        }
+    }
+
+    private suspend fun handleIncomingIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "freeformpdf" && data.host == "auth") {
+            val res = syncEngine.completeOAuthFromUri(data)
+            res.onSuccess { cfg ->
+                sbCfgState = cfg
+                showToast("Google ilə daxil olundu!")
+                runTwoWaySync(silent = false)
+            }.onFailure { err ->
+                showToast("Google giriş xətası: ${err.message}")
+            }
+        } else if (intent.action == Intent.ACTION_VIEW) {
+            importAndOpenPdfUri(data)
         }
     }
 
@@ -189,6 +259,23 @@ class MainActivity : ComponentActivity() {
             if (!silent) showToast("Bütün fayllar sinxronlaşdı")
         }.onFailure { err ->
             if (!silent) showToast("Sinxron xətası: ${err.message}")
+        }
+    }
+
+    private suspend fun openPdfFromExternalUrl(url: String) {
+        showToast("Linkdən endirilir...")
+        try {
+            val pair = syncEngine.downloadExternalPdfUrl(url) ?: return
+            val (title, bytes) = pair
+            val docKey = "pdf_${title.trim()}_${bytes.size}"
+            val file = store.getPdfFile(docKey)
+            bytes.inputStream().use { store.copyStreamToPdfFile(docKey, it) }
+            val meta = docsState.find { it.docKey == docKey } ?: DocMeta(
+                docKey = docKey, title = title, isBlank = false, sizeBytes = bytes.size.toLong()
+            )
+            openPdfFileWithMeta(file, meta)
+        } catch (e: Throwable) {
+            showToast("Link açılmadı: ${e.message}")
         }
     }
 
@@ -240,13 +327,16 @@ class MainActivity : ComponentActivity() {
         openPdfFileWithMeta(pdfFile, doc)
     }
 
-    private suspend fun openPdfFileWithMeta(file: java.io.File, baseMeta: DocMeta) {
+    private suspend fun openPdfFileWithMeta(file: File, baseMeta: DocMeta) {
         val loadedPages = pdfEngine.openPdf(file)
         activePages.clear()
         activePages.addAll(loadedPages)
         store.loadDraft(baseMeta.docKey)?.second?.let { saved ->
             for (i in 0 until minOf(activePages.size, saved.size)) {
                 activePages[i].rotation = saved[i].rotation
+                if (saved[i].rotation == 90 || saved[i].rotation == 270) {
+                    val w = activePages[i].baseW; activePages[i].baseW = activePages[i].baseH; activePages[i].baseH = w
+                }
                 activePages[i].items.addAll(saved[i].items)
             }
         }
@@ -260,6 +350,7 @@ class MainActivity : ComponentActivity() {
         )
         store.upsertDoc(updated)
         activeMeta = updated
+        searchHitsState = emptyList()
         dirtyPages.clear()
         hasUnsavedOffline = false
         val dirty = activePages.indices.filter { activePages[it].items.isNotEmpty() || activePages[it].rotation != 0 }
@@ -287,10 +378,92 @@ class MainActivity : ComponentActivity() {
         val updated = baseMeta.copy(numPages = activePages.size, updatedAt = System.currentTimeMillis())
         store.upsertDoc(updated)
         activeMeta = updated
+        searchHitsState = emptyList()
         dirtyPages.clear()
         hasUnsavedOffline = false
         val dirty = activePages.indices.filter { activePages[it].items.isNotEmpty() || activePages[it].rotation != 0 }
         syncEngine.syncDocAndDirtyPages(updated, activePages, dirty)
+    }
+
+    private fun runPdfSearch(query: String) {
+        searchJob?.cancel()
+        val meta = activeMeta ?: return
+        if (meta.isBlank || query.trim().isEmpty()) {
+            searchHitsState = emptyList()
+            isSearchingState = false
+            return
+        }
+        searchJob = appScope.launch {
+            delay(250)
+            isSearchingState = true
+            val f = store.getPdfFile(meta.docKey)
+            searchHitsState = pdfEngine.searchTextInPdf(applicationContext, f, query)
+            isSearchingState = false
+        }
+    }
+
+    private suspend fun copyCurrentPageText(pageIdx: Int) {
+        val meta = activeMeta ?: return
+        if (meta.isBlank) return
+        val txt = pdfEngine.extractPageText(applicationContext, store.getPdfFile(meta.docKey), pageIdx)
+        if (txt.isBlank()) {
+            showToast("Bu səhifədə seçilə bilən mətn tapılmadı")
+            return
+        }
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("PDF Page Text", txt))
+        showToast("Səhifə mətni kopyalandı!")
+    }
+
+    private suspend fun insertImageFromUri(uri: Uri, pageIdx: Int) {
+        if (pageIdx !in activePages.indices) return
+        try {
+            val rawBmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return
+            val maxSide = 900f
+            val scale = minOf(1f, maxSide / maxOf(rawBmp.width, rawBmp.height))
+            val w = (rawBmp.width * scale).toInt().coerceAtLeast(1)
+            val h = (rawBmp.height * scale).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(rawBmp, w, h, true)
+            val baos = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+            val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+
+            val p = activePages[pageIdx]
+            val targetW = minOf(320f, p.baseW * 0.55f)
+            val targetH = targetW * (h.toFloat() / w.toFloat())
+            val cx = p.baseW / 2f
+            val cy = p.baseH / 2f
+            p.items.add(
+                DrawItem(
+                    type = "image",
+                    src = dataUrl,
+                    x1 = cx - targetW / 2f,
+                    y1 = cy - targetH / 2f,
+                    x2 = cx + targetW / 2f,
+                    y2 = cy + targetH / 2f
+                )
+            )
+            scheduleAutoSave(pageIdx)
+            // Trigger recomposition cleanly
+            val cur = activePages[pageIdx]
+            activePages[pageIdx] = cur.copy()
+            showToast("Şəkil əlavə olundu")
+        } catch (e: Throwable) {
+            showToast("Şəkil xətası: ${e.message}")
+        }
+    }
+
+    private suspend fun printCurrentDoc() {
+        val meta = activeMeta ?: return
+        showToast("Çap üçün hazırlanır...")
+        try {
+            val tempPrint = File(cacheDir, "print_temp.pdf")
+            val src = if (meta.isBlank) null else store.getPdfFile(meta.docKey)
+            tempPrint.outputStream().use { out -> pdfEngine.exportAnnotatedPdf(src, activePages, out) }
+            pdfEngine.printDocument(this, meta.title, tempPrint)
+        } catch (e: Throwable) {
+            showToast("Çap xətası: ${e.message}")
+        }
     }
 
     private fun scheduleAutoSave(pageIdx: Int) {
@@ -333,10 +506,12 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun closeWorkspace(force: Boolean) {
         autoSaveJob?.cancel()
+        searchJob?.cancel()
         saveActiveDocNow()
         pdfEngine.close()
         activeMeta = null
         activePages.clear()
+        searchHitsState = emptyList()
         reloadLibrary()
     }
 

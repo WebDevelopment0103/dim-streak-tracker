@@ -1,11 +1,15 @@
 package com.freeform.pdfstudio.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.util.Base64
+import android.util.LruCache
 import com.freeform.pdfstudio.model.DrawItem
 import com.freeform.pdfstudio.model.PointPt
 import kotlin.math.abs
@@ -17,6 +21,23 @@ import kotlin.math.min
 import kotlin.math.sin
 
 data class ItemBounds(val minX: Float, val minY: Float, val maxX: Float, val maxY: Float)
+
+private val imageBitmapCache = object : LruCache<Int, Bitmap>(16 * 1024) {
+    override fun sizeOf(key: Int, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+}
+
+fun decodeDataUrlBitmap(src: String): Bitmap? {
+    if (src.isBlank()) return null
+    val key = src.hashCode()
+    imageBitmapCache.get(key)?.let { if (!it.isRecycled) return it }
+    val b64 = src.substringAfter("base64,", src)
+    return runCatching {
+        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also {
+            imageBitmapCache.put(key, it)
+        }
+    }.getOrNull()
+}
 
 fun parseColorSafe(hex: String, alphaFraction: Float = 1f): Int {
     val base = try {
@@ -72,9 +93,7 @@ fun getItemBounds(item: DrawItem): ItemBounds {
         }
         val lines = wrapTextLines(paint, item)
         var maxW = 0f
-        for (ln in lines) {
-            maxW = max(maxW, paint.measureText(ln))
-        }
+        for (ln in lines) maxW = max(maxW, paint.measureText(ln))
         if (item.boxWidth > maxW) maxW = item.boxWidth
         val lh = item.width * 1.28f
         val textH = item.width + (lines.size - 1).coerceAtLeast(0) * lh + 8f
@@ -86,7 +105,7 @@ fun getItemBounds(item: DrawItem): ItemBounds {
             maxY = (item.y1 - item.width) + h
         )
     }
-    val pad = item.width / 2f + 6f
+    val pad = if (item.type == "image") 0f else (item.width / 2f + 6f)
     return ItemBounds(
         min(item.x1, item.x2) - pad,
         min(item.y1, item.y2) - pad,
@@ -95,13 +114,24 @@ fun getItemBounds(item: DrawItem): ItemBounds {
     )
 }
 
+fun pointLineDist(p: PointPt, a: PointPt, b: PointPt): Float {
+    val l2 = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)
+    if (l2 == 0f) return hypot((p.x - a.x).toDouble(), (p.y - a.y).toDouble()).toFloat()
+    val t = (((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2).coerceIn(0f, 1f)
+    return hypot((p.x - (a.x + t * (b.x - a.x))).toDouble(), (p.y - (a.y + t * (b.y - a.y))).toDouble()).toFloat()
+}
+
 fun hitTestDrawItem(item: DrawItem, pt: PointPt, radius: Float): Boolean {
     if ((item.type == "pen" || item.type == "highlighter") && item.points.isNotEmpty()) {
         val tol = radius + item.width / 2f
-        for (p in item.points) {
-            if (hypot((p.x - pt.x).toDouble(), (p.y - pt.y).toDouble()) <= tol) return true
+        for (i in item.points.indices) {
+            if (hypot((item.points[i].x - pt.x).toDouble(), (item.points[i].y - pt.y).toDouble()) <= tol) return true
+            if (i > 0 && pointLineDist(pt, item.points[i - 1], item.points[i]) <= tol) return true
         }
         return false
+    }
+    if (item.type == "line" || item.type == "arrow") {
+        return pointLineDist(pt, PointPt(item.x1, item.y1), PointPt(item.x2, item.y2)) <= radius + item.width / 2f
     }
     val b = getItemBounds(item)
     return pt.x in (b.minX - radius)..(b.maxX + radius) && pt.y in (b.minY - radius)..(b.maxY + radius)
@@ -158,12 +188,11 @@ fun drawVectorItemAndroid(canvas: Canvas, item: DrawItem) {
             if (item.filled) {
                 paint.style = Paint.Style.FILL
                 paint.color = parseColorSafe(item.color, 0.25f)
-                canvas.drawRoundRect(rect, 10f, 10f, paint)
+                if (item.type == "roundRect") canvas.drawRoundRect(rect, 14f, 14f, paint) else canvas.drawRect(rect, paint)
                 paint.style = Paint.Style.STROKE
                 paint.color = parseColorSafe(item.color, item.alpha)
             }
-            if (item.type == "roundRect") canvas.drawRoundRect(rect, 14f, 14f, paint)
-            else canvas.drawRect(rect, paint)
+            if (item.type == "roundRect") canvas.drawRoundRect(rect, 14f, 14f, paint) else canvas.drawRect(rect, paint)
         }
         "circle" -> {
             val rect = RectF(min(item.x1, item.x2), min(item.y1, item.y2), max(item.x1, item.x2), max(item.y1, item.y2))
@@ -176,12 +205,36 @@ fun drawVectorItemAndroid(canvas: Canvas, item: DrawItem) {
             }
             canvas.drawOval(rect, paint)
         }
+        "triangle" -> {
+            val topX = (item.x1 + item.x2) / 2f
+            val path = Path().apply {
+                moveTo(topX, min(item.y1, item.y2))
+                lineTo(max(item.x1, item.x2), max(item.y1, item.y2))
+                lineTo(min(item.x1, item.x2), max(item.y1, item.y2))
+                close()
+            }
+            if (item.filled) {
+                paint.style = Paint.Style.FILL
+                paint.color = parseColorSafe(item.color, 0.25f)
+                canvas.drawPath(path, paint)
+                paint.style = Paint.Style.STROKE
+                paint.color = parseColorSafe(item.color, item.alpha)
+            }
+            canvas.drawPath(path, paint)
+        }
         "poly" -> {
             if (item.points.size >= 3) {
                 val path = Path()
                 path.moveTo(item.points[0].x, item.points[0].y)
                 for (i in 1 until item.points.size) path.lineTo(item.points[i].x, item.points[i].y)
                 path.close()
+                if (item.filled) {
+                    paint.style = Paint.Style.FILL
+                    paint.color = parseColorSafe(item.color, 0.25f)
+                    canvas.drawPath(path, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.color = parseColorSafe(item.color, item.alpha)
+                }
                 canvas.drawPath(path, paint)
             }
         }
@@ -189,10 +242,29 @@ fun drawVectorItemAndroid(canvas: Canvas, item: DrawItem) {
             paint.style = Paint.Style.FILL
             val lines = wrapTextLines(paint, item)
             val lh = item.width * 1.28f
-            for (i in lines.indices) {
-                canvas.drawText(lines[i], item.x1, item.y1 + i * lh, paint)
-            }
+            for (i in lines.indices) canvas.drawText(lines[i], item.x1, item.y1 + i * lh, paint)
         }
+        "image" -> {
+            val bmp = decodeDataUrlBitmap(item.src) ?: return
+            val dst = RectF(min(item.x1, item.x2), min(item.y1, item.y2), max(item.x1, item.x2), max(item.y1, item.y2))
+            canvas.drawBitmap(bmp, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+    }
+}
+
+private fun rdpSimplify(pts: List<PointPt>, eps: Float): List<PointPt> {
+    if (pts.size < 3) return pts
+    var dmax = 0f
+    var idx = 0
+    val end = pts.lastIndex
+    for (i in 1 until end) {
+        val d = pointLineDist(pts[i], pts[0], pts[end])
+        if (d > dmax) { dmax = d; idx = i }
+    }
+    return if (dmax > eps) {
+        rdpSimplify(pts.subList(0, idx + 1), eps).dropLast(1) + rdpSimplify(pts.subList(idx, pts.size), eps)
+    } else {
+        listOf(pts.first(), pts.last())
     }
 }
 
@@ -219,27 +291,50 @@ fun detectSmartShapeNative(pts: List<PointPt>, color: String, width: Float, alph
     val s = pts.first()
     val e = pts.last()
     val se = hypot((e.x - s.x).toDouble(), (e.y - s.y).toDouble()).toFloat()
-    val l2 = (e.x - s.x) * (e.x - s.x) + (e.y - s.y) * (e.y - s.y)
     var maxDev = 0f
-    for (p in pts) {
-        val t = if (l2 > 0f) (((p.x - s.x) * (e.x - s.x) + (p.y - s.y) * (e.y - s.y)) / l2).coerceIn(0f, 1f) else 0f
-        val d = hypot((p.x - (s.x + t * (e.x - s.x))).toDouble(), (p.y - (s.y + t * (e.y - s.y))).toDouble()).toFloat()
-        if (d > maxDev) maxDev = d
-    }
+    for (p in pts) maxDev = max(maxDev, pointLineDist(p, s, e))
     if (se > diag * 0.72f && maxDev < max(10f, se * 0.09f)) {
         return DrawItem(type = "line", color = color, width = width, alpha = alpha, x1 = s.x, y1 = s.y, x2 = e.x, y2 = e.y)
     }
-    if (se < diag * 0.34f && w > 16f && h > 16f) {
+    if (se >= diag * 0.34f) return null
+
+    // Circle / Ellipse check
+    if (w > 16f && h > 16f) {
         val cx = (minX + maxX) / 2f
         val cy = (minY + maxY) / 2f
         val rx = (w / 2f).coerceAtLeast(1f)
         val ry = (h / 2f).coerceAtLeast(1f)
         var err = 0.0
-        for (p in pts) {
-            err += abs(hypot(((p.x - cx) / rx).toDouble(), ((p.y - cy) / ry).toDouble()) - 1.0)
+        for (p in pts) err += abs(hypot(((p.x - cx) / rx).toDouble(), ((p.y - cy) / ry).toDouble()) - 1.0)
+        if (err / pts.size < 0.16) {
+            return if (min(rx, ry) / max(rx, ry) > 0.82f) {
+                val r = (rx + ry) / 2f
+                DrawItem(type = "circle", color = color, width = width, alpha = alpha, x1 = cx - r, y1 = cy - r, x2 = cx + r, y2 = cy + r)
+            } else {
+                DrawItem(type = "circle", color = color, width = width, alpha = alpha, x1 = minX, y1 = minY, x2 = maxX, y2 = maxY)
+            }
         }
-        if (err / pts.size < 0.17) {
-            return DrawItem(type = "circle", color = color, width = width, alpha = alpha, x1 = minX, y1 = minY, x2 = maxX, y2 = maxY)
+    }
+
+    // Triangle / Rectangle simplification (same algorithm as desktop pdf-editor.html)
+    val simplified = rdpSimplify(pts + listOf(pts.first()), diag * 0.065f).toMutableList()
+    if (simplified.size > 1 && hypot((simplified.first().x - simplified.last().x).toDouble(), (simplified.first().y - simplified.last().y).toDouble()) < diag * 0.12) {
+        simplified.removeAt(simplified.lastIndex)
+    }
+    if (simplified.size == 3) {
+        return DrawItem(type = "poly", color = color, width = width, alpha = alpha, points = simplified)
+    }
+    if (simplified.size == 4) {
+        var rectErr = 0f
+        for (p in pts) {
+            val dx = min(abs(p.x - minX), abs(p.x - maxX))
+            val dy = min(abs(p.y - minY), abs(p.y - maxY))
+            rectErr += min(dx, dy)
+        }
+        return if (rectErr / pts.size < diag * 0.06f) {
+            DrawItem(type = "rect", color = color, width = width, alpha = alpha, x1 = minX, y1 = minY, x2 = maxX, y2 = maxY)
+        } else {
+            DrawItem(type = "poly", color = color, width = width, alpha = alpha, points = simplified)
         }
     }
     return null
@@ -252,5 +347,20 @@ fun translateDrawItem(item: DrawItem, dx: Float, dy: Float): DrawItem {
         x2 = item.x2 + dx,
         y2 = item.y2 + dy,
         points = item.points.map { PointPt(it.x + dx, it.y + dy) }
+    )
+}
+
+fun rotateItem90CW(item: DrawItem, oldH: Float): DrawItem {
+    val newPts = item.points.map { PointPt(oldH - it.y, it.x) }
+    val nx1 = oldH - item.y1
+    val ny1 = item.x1
+    val nx2 = oldH - item.y2
+    val ny2 = item.x2
+    return item.copy(
+        points = newPts,
+        x1 = nx1,
+        y1 = ny1,
+        x2 = nx2,
+        y2 = ny2
     )
 }

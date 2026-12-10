@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -43,15 +44,18 @@ fun LibraryScreen(
     isOnline: Boolean,
     isSyncing: Boolean,
     onPickPdf: () -> Unit,
+    onOpenUrlPdf: (String) -> Unit,
     onCreateBlank: () -> Unit,
     onOpenDoc: (DocMeta) -> Unit,
     onToggleFavorite: (DocMeta) -> Unit,
+    onRenameDoc: (DocMeta, String) -> Unit,
     onSetCategory: (DocMeta, String) -> Unit,
     onDeleteDoc: (DocMeta) -> Unit,
     onAddCategory: (String) -> Unit,
     onSaveSbConfig: (String, String) -> Unit,
     onDisconnectSb: () -> Unit,
     onAuthEmail: (String, String, Boolean) -> Unit,
+    onAuthGoogle: () -> Unit,
     onSignOut: () -> Unit,
     onSyncNow: () -> Unit
 ) {
@@ -59,21 +63,21 @@ fun LibraryScreen(
     var activeFilter by remember { mutableStateOf("all") }
     var showSbModal by remember { mutableStateOf(false) }
     var showAddCatDialog by remember { mutableStateOf(false) }
+    var showUrlDialog by remember { mutableStateOf(false) }
     var cardMenuDoc by remember { mutableStateOf<DocMeta?>(null) }
 
-    val filteredDocs = remember(docs, search, activeFilter) {
-        val q = search.trim().lowercase()
-        docs.filter { d ->
-            if (q.isNotEmpty() && !d.title.lowercase().contains(q) && !d.category.lowercase().contains(q)) {
-                false
-            } else when (activeFilter) {
-                "fav" -> d.favorite
-                "recent" -> (System.currentTimeMillis() - d.updatedAt) <= 7L * 86400_000L
-                "all" -> true
-                else -> d.category == activeFilter
-            }
+    // Always recompute directly from immutable snapshot list so startup/sync updates appear immediately
+    val q = search.trim().lowercase()
+    val filteredDocs = docs.filter { d ->
+        if (q.isNotEmpty() && !d.title.lowercase().contains(q) && !d.category.lowercase().contains(q)) {
+            false
+        } else when (activeFilter) {
+            "fav" -> d.favorite
+            "recent" -> (System.currentTimeMillis() - d.updatedAt) <= 7L * 86400_000L
+            "all" -> true
+            else -> d.category == activeFilter
         }
-    }
+    }.let { if (activeFilter == "recent") it.take(12) else it }
 
     Column(
         modifier = Modifier
@@ -82,7 +86,7 @@ fun LibraryScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Top Header
+        // Desktop-Parity Studio Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -93,19 +97,33 @@ fun LibraryScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF2FF)))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("✎", fontSize = 18.sp, color = Color(0xFF0A84FF), fontWeight = FontWeight.ExtraBold)
+                }
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Freeform PDF",
+                        text = "Freeform PDF Studio",
                         color = Color.White,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Native C++ Sürətli Oxucu & Qələm",
+                        text = "Son açılanlar, kateqoriyalar və qələm qeydləri",
                         color = Color(0xFF9499AD),
-                        fontSize = 11.5.sp
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -131,60 +149,94 @@ fun LibraryScreen(
                     Text(
                         text = badgeText,
                         color = badgeColor,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                     )
                 }
             }
 
-            // Search Field
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                placeholder = { Text("PDF və lövhələrdə axtar...", fontSize = 13.sp, color = Color(0xFF9499AD)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF9499AD)) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF161924),
-                    unfocusedContainerColor = Color(0xFF161924),
-                    focusedBorderColor = Color(0xFF3B82F6),
-                    unfocusedBorderColor = Color(0x22FFFFFF),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Quick Actions Row
+            // Search Field + Sync Refresh Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    placeholder = { Text("Kitabxanada axtar...", fontSize = 13.sp, color = Color(0xFF9499AD)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF9499AD)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFF161924),
+                        unfocusedContainerColor = Color(0xFF161924),
+                        focusedBorderColor = Color(0xFF3B82F6),
+                        unfocusedBorderColor = Color(0x22FFFFFF),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+                if (sbConfig.isSignedIn) {
+                    Surface(
+                        onClick = onSyncNow,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF161924),
+                        border = BorderStroke(1.dp, Color(0x22FFFFFF)),
+                        modifier = Modifier.size(50.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Sinxronlaşdır", tint = Color(0xFF93C5FD))
+                        }
+                    }
+                }
+            }
+
+            // Desktop-Parity Quick Actions Row (PDF Aç, Linkdən Aç, Yeni Boş Lövhə)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Button(
                     onClick = onPickPdf,
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
-                    modifier = Modifier.weight(1f).height(44.dp)
+                    modifier = Modifier.weight(1f).height(42.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("PDF Aç", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("PDF Aç", fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1)
                 }
                 OutlinedButton(
-                    onClick = onCreateBlank,
+                    onClick = { showUrlDialog = true },
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     border = BorderStroke(1.dp, Color(0x33FFFFFF)),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = Color(0xFF161924),
                         contentColor = Color.White
                     ),
-                    modifier = Modifier.weight(1f).height(44.dp)
+                    modifier = Modifier.weight(0.95f).height(42.dp)
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF93C5FD))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Yeni Lövhə", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                    Text("Linkdən", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onCreateBlank,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    border = BorderStroke(1.dp, Color(0x553B82F6)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color(0xFF161924),
+                        contentColor = Color(0xFF93C5FD)
+                    ),
+                    modifier = Modifier.weight(1.05f).height(42.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Boş Lövhə", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
                 }
             }
 
@@ -237,7 +289,7 @@ fun LibraryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (docs.isEmpty()) "Hələ PDF açılmayıb.\nYuxarıdan \"PDF Aç\" və ya \"Yeni Lövhə\" seçin."
+                    text = if (docs.isEmpty()) "Hələ açılmış sənəd yoxdur.\nYuxarıdan PDF seçin və ya Freeform lövhə yaradın."
                     else "Bu filtrə uyğun sənəd tapılmadı.",
                     color = Color(0xFF9499AD),
                     fontSize = 14.sp
@@ -263,6 +315,34 @@ fun LibraryScreen(
         }
     }
 
+    if (showUrlDialog) {
+        var urlTxt by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showUrlDialog = false },
+            containerColor = Color(0xFF161924),
+            title = { Text("Linkdən PDF Aç", color = Color.White, fontSize = 16.sp) },
+            text = {
+                OutlinedTextField(
+                    value = urlTxt,
+                    onValueChange = { urlTxt = it },
+                    placeholder = { Text("https://.../file.pdf", color = Color(0xFF9499AD)) },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val u = urlTxt.trim()
+                    showUrlDialog = false
+                    if (u.isNotEmpty()) onOpenUrlPdf(u)
+                }) { Text("Aç") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUrlDialog = false }) { Text("Ləğv et") }
+            }
+        )
+    }
+
     if (showAddCatDialog) {
         var catName by remember { mutableStateOf("") }
         AlertDialog(
@@ -275,10 +355,7 @@ fun LibraryScreen(
                     onValueChange = { catName = it },
                     placeholder = { Text("məs. Fizika, Tarix", color = Color(0xFF9499AD)) },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
-                    )
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
             },
             confirmButton = {
@@ -297,13 +374,29 @@ fun LibraryScreen(
     }
 
     cardMenuDoc?.let { doc ->
+        var renameTxt by remember(doc.docKey) { mutableStateOf(doc.title) }
         AlertDialog(
             onDismissRequest = { cardMenuDoc = null },
             containerColor = Color(0xFF161924),
-            title = { Text(doc.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = { Text("Sənəd Ayarları", color = Color.White, fontSize = 16.sp) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Kateqoriya seç:", color = Color(0xFF9499AD), fontSize = 12.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = renameTxt,
+                        onValueChange = { renameTxt = it },
+                        label = { Text("Ad", fontSize = 12.sp) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    )
+                    Button(
+                        onClick = {
+                            if (renameTxt.isNotBlank()) onRenameDoc(doc, renameTxt.trim())
+                            cardMenuDoc = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Adı Saxla", fontSize = 12.5.sp) }
+
+                    Text("Kateqoriya:", color = Color(0xFF9499AD), fontSize = 12.sp)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -342,10 +435,23 @@ fun LibraryScreen(
             onSaveConfig = onSaveSbConfig,
             onDisconnect = onDisconnectSb,
             onAuthEmail = onAuthEmail,
+            onAuthGoogle = onAuthGoogle,
             onSignOut = onSignOut,
             onSyncNow = onSyncNow
         )
     }
+}
+
+private fun formatRelTimeAz(ts: Long): String {
+    if (ts <= 0L) return ""
+    val diffMin = ((System.currentTimeMillis() - ts) / 60_000L).coerceAtLeast(0L)
+    if (diffMin < 1L) return "İndi"
+    if (diffMin < 60L) return "$diffMin dəq əvvəl"
+    val diffHr = diffMin / 60L
+    if (diffHr < 24L) return "$diffHr saat əvvəl"
+    val diffDay = diffHr / 24L
+    if (diffDay == 1L) return "Dünən"
+    return "$diffDay gün əvvəl"
 }
 
 @Composable
@@ -365,7 +471,7 @@ private fun DocCardItem(
     }
 
     Surface(
-        shape = RoundedCornerShape(15.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color(0xFF141722),
         border = BorderStroke(1.dp, Color(0x1EFFFFFF)),
         modifier = Modifier
@@ -420,7 +526,7 @@ private fun DocCardItem(
                 Text(
                     text = doc.title,
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -436,13 +542,34 @@ private fun DocCardItem(
                 }
             }
 
-            Text(
-                text = "${doc.numPages} səh${if (doc.category.isNotBlank()) " • ${doc.category}" else ""}",
-                color = Color(0xFF9499AD),
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "${doc.numPages} səh • ${formatRelTimeAz(doc.updatedAt)}",
+                    color = Color(0xFF9499AD),
+                    fontSize = 10.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (doc.category.isNotBlank()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0x283B82F6)
+                    ) {
+                        Text(
+                            text = doc.category,
+                            color = Color(0xFF93C5FD),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -454,6 +581,7 @@ private fun SupabaseDialog(
     onSaveConfig: (String, String) -> Unit,
     onDisconnect: () -> Unit,
     onAuthEmail: (String, String, Boolean) -> Unit,
+    onAuthGoogle: () -> Unit,
     onSignOut: () -> Unit,
     onSyncNow: () -> Unit
 ) {
@@ -467,7 +595,7 @@ private fun SupabaseDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF141722),
-        title = { Text("Supabase Sinxronizasiya", color = Color.White, fontSize = 16.sp) },
+        title = { Text("Supabase Bulud Sinxronu", color = Color.White, fontSize = 16.sp) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -531,6 +659,10 @@ private fun SupabaseDialog(
                                 modifier = Modifier.weight(1f)
                             ) { Text("Qeydiyyat", fontSize = 12.sp) }
                         }
+                        OutlinedButton(
+                            onClick = onAuthGoogle,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Google ilə Daxil Ol", fontSize = 12.sp) }
                     }
                 }
 
