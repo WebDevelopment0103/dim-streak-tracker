@@ -269,6 +269,7 @@ fun WorkspaceScreen(
                     NativePageBoard(
                         pageIdx = idx,
                         page = page,
+                        totalPages = pages.size,
                         isBlankMode = isBlankMode,
                         pdfEngine = pdfEngine,
                         activeTool = activeTool,
@@ -538,6 +539,7 @@ fun WorkspaceScreen(
 private fun NativePageBoard(
     pageIdx: Int,
     page: PageDraft,
+    totalPages: Int,
     isBlankMode: Boolean,
     pdfEngine: NativePdfEngine,
     activeTool: EditorTool,
@@ -880,7 +882,7 @@ private fun NativePageBoard(
             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
         ) {
             Text(
-                text = "${page.pageNum} / ${pages.size}",
+                text = "${page.pageNum} / $totalPages",
                 color = Color(0xFFE2E8F0),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
