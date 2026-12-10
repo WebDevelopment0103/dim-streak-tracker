@@ -26,7 +26,7 @@ jobs:
 
       - name: Build Debug APK
         working-directory: freeform-android
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --max-workers=2
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
